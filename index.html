@@ -709,6 +709,9 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .motion-btn{font-family:var(--mono);font-size:.72rem;letter-spacing:.04em}
 .theme-fade,.theme-fade *,.theme-fade *::before,.theme-fade *::after{transition:background-color .6s ease,border-color .6s ease,color .6s ease,fill .6s ease!important}
 .calm.theme-fade,.calm.theme-fade *{transition:none!important}
+/* Night mode: dark item pictures (like Shark Anchor) get a soft light outline so they don't vanish on the dark background */
+:root[data-theme="dark"] :is(.step,.marquee-track a,.istack,.crow) .ico{filter:drop-shadow(0 0 1px rgba(230,240,248,.75)) drop-shadow(0 0 5px rgba(160,200,230,.3))}
+:root[data-theme="dark"] .istack .ico{background:#263f55}
 
 @media (max-width:520px){.grid2{grid-template-columns:1fr}.prow .who{width:100%}ol.walk li{grid-template-columns:26px 40px 1fr}.tl-row{grid-template-columns:96px 1fr}}
 </style>
