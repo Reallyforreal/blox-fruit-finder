@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://reallyforreal.github.io/blox-fruit-finder/sitemap.xml
