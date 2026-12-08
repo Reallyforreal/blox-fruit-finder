@@ -8,6 +8,26 @@
 <meta property="og:description" content="Find Blox Fruits PvP combos that fit your fruit, sword, gun and fighting style. 4,000+ community combos with step-by-step guides, a combo builder and item stats.">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0a1520">
+<script>
+/* Night mode: picks light or dark colors from the visitor's own clock.
+   Dark from 7 PM to 7 AM, light in the daytime. The Theme button in the header
+   can override this (saved on that device). */
+(function(){
+  var KEY="bcf-theme", NIGHT_START=19, NIGHT_END=7, root=document.documentElement;
+  function pick(){ try{ return localStorage.getItem(KEY)||"auto"; }catch(e){ return "auto"; } }
+  function isNight(){ var h=new Date().getHours(); return h>=NIGHT_START||h<NIGHT_END; }
+  function apply(){
+    var mode=pick(), theme=mode==="auto"?(isNight()?"dark":"light"):mode;
+    if(root.getAttribute("data-theme")!==theme) root.setAttribute("data-theme",theme);
+    var m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute("content",theme==="dark"?"#0a1520":"#edf2f5");
+    return mode;
+  }
+  window.bcfTheme={ apply:apply, mode:pick, set:function(v){ try{ localStorage.setItem(KEY,v); }catch(e){} return apply(); } };
+  apply();
+  setInterval(apply,60000); /* flips on its own at 7 PM / 7 AM while the page is open */
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) apply(); });
+})();
+</script>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
@@ -687,6 +707,11 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .marquee a:nth-child(even) .ico{animation-delay:-1.8s}
 .brand-mark{animation:floaty 5s ease-in-out infinite}
 .motion-btn{font-family:var(--mono);font-size:.72rem;letter-spacing:.04em}
+.theme-fade,.theme-fade *,.theme-fade *::before,.theme-fade *::after{transition:background-color .6s ease,border-color .6s ease,color .6s ease,fill .6s ease!important}
+.calm.theme-fade,.calm.theme-fade *{transition:none!important}
+/* Night mode: dark item pictures (like Shark Anchor) get a soft light outline so they don't vanish on the dark background */
+:root[data-theme="dark"] :is(.step,.marquee-track a,.istack,.crow) .ico{filter:drop-shadow(0 0 1px rgba(230,240,248,.75)) drop-shadow(0 0 5px rgba(160,200,230,.3))}
+:root[data-theme="dark"] .istack .ico{background:#263f55}
 
 @media (max-width:520px){.grid2{grid-template-columns:1fr}.prow .who{width:100%}ol.walk li{grid-template-columns:26px 40px 1fr}.tl-row{grid-template-columns:96px 1fr}}
 </style>
@@ -738,7 +763,7 @@ dialog.auth{width:min(780px,calc(100vw - 24px))}
         </svg>
         <h1>Blox <b>Combo</b> Finder</h1>
       </a>
-      <div class="hud-meta"><button class="btn small primary" id="acctBtn" type="button" hidden>Log in</button><button class="btn small ghost motion-btn" id="motionBtn" type="button" aria-pressed="true">Motion: on</button><span id="dbState"><span class="dot"></span> Connecting</span><span id="countState"></span></div>
+      <div class="hud-meta"><button class="btn small primary" id="acctBtn" type="button" hidden>Log in</button><button class="btn small ghost motion-btn" id="themeBtn" type="button" title="Switch colors: Auto follows the time of day">Theme: auto</button><button class="btn small ghost motion-btn" id="motionBtn" type="button" aria-pressed="true">Motion: on</button><span id="dbState"><span class="dot"></span> Connecting</span><span id="countState"></span></div>
     </div>
     <nav class="tabs" aria-label="Sections">
       <a href="#finder">Finder</a><a href="#arsenal">Arsenal</a><a href="#builder">Builder</a><a href="#dna">Combo DNA</a><a href="#lab">Testing Lab</a><a href="#favorites">Favorites</a><a href="#hub">Social Hub</a><a href="#rankings">Rankings</a><span class="tab-bar" aria-hidden="true"></span>
@@ -1724,6 +1749,11 @@ async function connect(){
   const setMotion=on=>{ document.documentElement.classList.toggle("calm",!on); mb.textContent="Motion: "+(on?"on":"off"); mb.setAttribute("aria-pressed",on?"true":"false"); };
   setMotion(!store.get("calm",false));
   mb.addEventListener("click",()=>{ const on=reduceMotion(); store.set("calm",!on); setMotion(on); const he=document.querySelector(".hero"); if(he){ he.dataset.live=""; startHero($("#app")); } });
+  const tb=$("#themeBtn"), LABEL={auto:"Theme: auto",light:"Theme: day",dark:"Theme: night"};
+  const fade=()=>{ const r=document.documentElement; r.classList.add("theme-fade"); clearTimeout(fade.t); fade.t=setTimeout(()=>r.classList.remove("theme-fade"),700); };
+  const showTheme=m=>{ tb.textContent=LABEL[m]||LABEL.auto; };
+  showTheme(window.bcfTheme.mode());
+  tb.addEventListener("click",()=>{ const order=["auto","light","dark"], next=order[(order.indexOf(window.bcfTheme.mode())+1)%3]; fade(); showTheme(window.bcfTheme.set(next)); });
   const hud=$("header.hud");
   const onScroll=()=>{ hud.classList.toggle("scrolled",window.scrollY>30); const max=document.documentElement.scrollHeight-window.innerHeight; hud.style.setProperty("--sp",max>0?(window.scrollY/max).toFixed(4):"0"); };
   window.addEventListener("scroll",onScroll,{passive:true}); onScroll();
