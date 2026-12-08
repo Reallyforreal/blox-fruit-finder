@@ -714,6 +714,39 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 :root[data-theme="dark"] .istack .ico{background:#263f55}
 
 @media (max-width:520px){.grid2{grid-template-columns:1fr}.prow .who{width:100%}ol.walk li{grid-template-columns:26px 40px 1fr}.tl-row{grid-template-columns:96px 1fr}}
+
+/* ===== simpler filter panel ===== */
+.fpanel{gap:14px}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.fhead .label{margin:0}
+.fhead h3{margin:0}
+.fword{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;transition:color .3s}
+.fhint{font-size:.72rem;color:var(--muted)}
+.freset{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--muted);font-size:.78rem;cursor:pointer;padding:2px 4px;border-radius:6px}
+.freset:hover{color:var(--accent)}.freset:hover .svgi{animation:spinOnce .6s ease}
+@keyframes spinOnce{to{transform:rotate(-360deg)}}
+.fchip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;transition:transform .15s,background-color .2s,color .2s,border-color .2s,box-shadow .2s}
+.fchip .svgi{width:14px;height:14px;opacity:.75}
+.fchip:hover{transform:translateY(-1px);border-color:var(--accent)}
+.fchip:active{transform:scale(.95)}
+.fchip[aria-pressed="true"]{box-shadow:0 3px 10px -3px var(--accent)}
+.fchip[aria-pressed="true"] .svgi{opacity:1;animation:chipPop .35s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes chipPop{0%{transform:scale(.4) rotate(-20deg)}100%{transform:none}}
+.dpick{display:flex;gap:6px;align-items:flex-end;height:34px}
+.dpick button{flex:1;height:100%;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:flex-end}
+.dpick i{display:block;width:100%;height:calc(30% + var(--n)*14%);border-radius:5px;background:var(--sunk);border:1px solid var(--line);transform-origin:bottom;transition:background-color .25s,border-color .25s,transform .2s}
+.dpick button:hover i{transform:scaleY(1.08)}
+.dpick button.on i{background:currentColor;border-color:currentColor;animation:barUp .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n)*.05s)}
+.fmore{display:flex;align-items:center;gap:8px;width:100%;border:1px dashed var(--line);background:var(--sunk);color:var(--ink);border-radius:8px;padding:9px 12px;font-weight:600;font-size:.86rem;cursor:pointer;transition:border-color .2s,color .2s}
+.fmore:hover{border-color:var(--accent);color:var(--accent)}
+.fmore .fchev{margin-left:auto;display:flex;transition:transform .3s}
+.fmore[aria-expanded="true"] .fchev{transform:rotate(180deg)}
+.fbadge{background:var(--accent);color:var(--accent-ink);border-radius:999px;font-size:.7rem;min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 5px;animation:chipPop .35s}
+.fmore-body{gap:12px}
+.fmore-body.opening{animation:moreIn .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes moreIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.grid2.tight{grid-template-columns:1fr 1fr}
+@media (prefers-reduced-motion:reduce){.fchip,.dpick i,.fmore .fchev{transition:none}.fchip .svgi,.dpick button.on i,.fmore-body.opening,.fbadge{animation:none}}
 </style>
 
 <style>
@@ -1256,28 +1289,41 @@ function finderBody(){
   const upd=(fn)=>{fn();F.page=0;persistFinder();render();};
   const results=recommend(); const shown=results.slice(0,3*(F.page+1));
   const D=dna();
-  const controls=h("div",{class:"panel stack"},
-    h("h3",{text:"Your build"}),
+  /* Filter panel: the 4 everyday filters up top, the rest tucked under "More filters". */
+  const FI={damage:"M13 2 4 14h7l-1 8 9-12h-7z",safe:"M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z M9 12l2 2 4-4",short:"M12 7v5l3 2 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",air:"M5 15l7-7 7 7 M5 20l7-7 7 7",ground:"M3 20h18 M6 16l3-5 3 3 4-7 3 9",aw:"M12 3l2.4 5.6L20 9.3l-4.3 4 1.2 6L12 16.4 7.1 19.3l1.2-6L4 9.3l5.6-.7z",hb:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 12h.01",dna:"M7 3c0 6 10 6 10 12s-10 6-10 6 M17 3c0 6-10 6-10 12s10 6 10 6 M8 7h8 M8 17h8",sliders:"M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4",chev:"M6 9l6 6 6-6",reset:"M4 12a8 8 0 1 0 2.3-5.7 M4 4v4h4"};
+  const fi=n=>{ const NS="http://www.w3.org/2000/svg", sv=document.createElementNS(NS,"svg"); sv.setAttribute("viewBox","0 0 24 24"); sv.setAttribute("class","svgi"); sv.setAttribute("aria-hidden","true"); const p=document.createElementNS(NS,"path"); p.setAttribute("d",FI[n]); sv.append(p); return sv; };
+  const tog=(on,icn,txt,fn,tip)=>h("button",{class:"chip fchip",type:"button","aria-pressed":on?"true":"false",title:tip||null,onclick:fn},fi(icn),txt);
+  const moreCount=(F.race?1:0)+(F.stat?1:0)+(F.awakened?1:0)+(F.hb?1:0)+(F.dna!=="on"?1:0);
+  const dirty=moreCount||F.prio.length||F.mode!=="close"||F.target!==2.5;
+  const lvl=Math.round(F.target);
+  const fhead=(t,extra)=>h("div",{class:"fhead"},h("span",{class:"label",text:t}),extra||null);
+  const moreOpen=!!F.more;
+  const controls=h("div",{class:"panel stack fpanel"},
+    h("div",{class:"fhead"},h("h3",{text:"Your build"}),dirty?h("button",{class:"freset",type:"button",title:"Reset filters (keeps your build)",onclick:()=>upd(()=>Object.assign(F,{race:"",stat:"",awakened:false,target:2.5,prio:[],hb:false,mode:"close",dna:"on"}))},fi("reset"),"Reset"):null),
     h("div",{class:"grid2"},CATS.map(c=>itemInput("f-"+c,c,F.loadout[c],v=>upd(()=>F.loadout[c]=v)))),
-    h("div",{class:"grid2"},
-      h("div",{class:"field"},h("label",{class:"label",for:"f-race",text:"Race"}),h("select",{id:"f-race",onchange:e=>upd(()=>F.race=e.target.value)},h("option",{value:"",text:"Any"}),RACES.map(r=>h("option",{value:r,selected:F.race===r,text:r})))),
-      h("div",{class:"field"},h("label",{class:"label",for:"f-stat",text:"Stat focus"}),h("select",{id:"f-stat",onchange:e=>upd(()=>F.stat=e.target.value)},h("option",{value:"",text:"Hybrid"}),["Fruit","Sword","Gun","Melee"].map(r=>h("option",{value:r,selected:F.stat===r,text:r+" main"}))))),
-    h("label",{class:"row small"},h("input",{type:"checkbox",id:"f-aw",checked:F.awakened,onchange:e=>upd(()=>F.awakened=e.target.checked)}),"Awakened fruit"),
-    h("hr",{class:"sep"}),
-    h("div",{class:"field"},h("label",{class:"label",for:"f-diff",text:"Difficulty · "+DIFF_WORD(F.target)}),
-      h("input",{type:"range",id:"f-diff",min:"1",max:"5",step:"0.5",value:String(F.target),onchange:e=>upd(()=>F.target=+e.target.value)}),
-      h("div",{class:"range-scale"},h("span",{text:"very easy"}),h("span",{text:"medium"}),h("span",{text:"very hard"}))),
-    h("div",null,h("span",{class:"label",text:"Priorities"}),
-      h("div",{class:"chipset"},[["damage","Max damage"],["safe","Breaks Instinct"],["short","Short & simple"],["air","Aerial"],["ground","Ground"]].map(([v,l])=>
-        h("button",{class:"chip",type:"button","aria-pressed":F.prio.includes(v)?"true":"false",onclick:()=>upd(()=>{const i=F.prio.indexOf(v);i<0?F.prio.push(v):F.prio.splice(i,1);})},l)))),
-    h("div",null,h("span",{class:"label",text:"Loadout matching"}),seg("f-mode",[["strict","Exact"],["close","1 swap"],["explore","Anything"]],F.mode,v=>upd(()=>F.mode=v))),
-    h("label",{class:"row small",style:"flex-wrap:nowrap;align-items:flex-start"},h("input",{type:"checkbox",id:"f-hb",checked:F.hb,onchange:e=>upd(()=>F.hb=e.target.checked)}),"30M-style only (one-shot and bounty-hunting combos)"),
-    h("div",null,h("span",{class:"label",text:"Combo DNA"}),seg("f-dna",[["on","Fit my DNA"],["off","Off"],["flip","Surprise me"]],F.dna,v=>upd(()=>F.dna=v)),
-      h("p",{class:"small muted",style:"margin:6px 0 0",text:D?"Tuned by "+D.n+" combo"+(D.n>1?"s":"")+" you liked.":"Like a few combos and the picks start leaning your way."}))
+    h("div",{class:"fgroup"},fhead("Match"),seg("f-mode",[["strict","Exact"],["close","1 swap"],["explore","Any"]],F.mode,v=>upd(()=>F.mode=v))),
+    h("div",{class:"fgroup"},fhead("Difficulty",h("b",{class:"fword "+dcls(lvl),text:DIFF_WORD(F.target)})),
+      h("div",{class:"dpick "+dcls(lvl),role:"group","aria-label":"Difficulty",id:"f-diff"},[1,2,3,4,5].map(n=>h("button",{type:"button",class:n<=lvl?"on":null,"aria-pressed":n===lvl?"true":"false","aria-label":DIFF_WORD(n),title:DIFF_WORD(n),style:"--n:"+n,onclick:()=>upd(()=>F.target=n)},h("i")))),
+      h("div",{class:"range-scale"},h("span",{text:"easy"}),h("span",{text:"hard"}))),
+    h("div",{class:"fgroup"},fhead("I want"),
+      h("div",{class:"chipset"},[["damage","Damage"],["safe","Break Instinct"],["short","Short"],["air","Aerial"],["ground","Ground"]].map(([v,l])=>
+        tog(F.prio.includes(v),v,l,()=>upd(()=>{const i=F.prio.indexOf(v);i<0?F.prio.push(v):F.prio.splice(i,1);}))))),
+    h("button",{class:"fmore",type:"button","aria-expanded":moreOpen?"true":"false","aria-controls":"f-more",onclick:()=>{F.more=!moreOpen;S.moreAnim=true;persistFinder();render();}},
+      fi("sliders"),h("span",{text:"More filters"}),moreCount?h("span",{class:"fbadge",text:moreCount}):null,h("span",{class:"fchev"},fi("chev"))),
+    moreOpen?h("div",{class:"fmore-body stack"+(S.moreAnim?" opening":""),id:"f-more"},
+      h("div",{class:"grid2 tight"},
+        h("div",{class:"field"},h("label",{class:"label",for:"f-race",text:"Race"}),h("select",{id:"f-race",onchange:e=>upd(()=>F.race=e.target.value)},h("option",{value:"",text:"Any"}),RACES.map(r=>h("option",{value:r,selected:F.race===r,text:r})))),
+        h("div",{class:"field"},h("label",{class:"label",for:"f-stat",text:"Main stat"}),h("select",{id:"f-stat",onchange:e=>upd(()=>F.stat=e.target.value)},h("option",{value:"",text:"Hybrid"}),["Fruit","Sword","Gun","Melee"].map(r=>h("option",{value:r,selected:F.stat===r,text:r}))))),
+      h("div",{class:"chipset"},
+        tog(F.awakened,"aw","Awakened",()=>upd(()=>F.awakened=!F.awakened),"My fruit is awakened"),
+        tog(F.hb,"hb","30M only",()=>upd(()=>F.hb=!F.hb),"Only one-shot and bounty-hunting combos")),
+      h("div",{class:"fgroup"},fhead("Combo DNA",h("span",{class:"fhint",text:D?"from "+D.n+" like"+(D.n>1?"s":""):"learns from your likes"})),seg("f-dna",[["on","My style"],["off","Off"],["flip","Surprise"]],F.dna,v=>upd(()=>F.dna=v)))
+    ):null
   );
+  S.moreAnim=false;
   const sig=shown.map(x=>x.c.id).join(",");
   const list=h("div",{class:"cards"+(sig!==S.lastSig?" stagger":"")}); S.lastSig=sig;
-  if(!shown.length) list.append(h("div",{class:"empty"},h("strong",{text:"Nothing fits that build"}),"Switch matching to “1 swap” or “Anything”, or clear a slot."));
+  if(!shown.length) list.append(h("div",{class:"empty"},h("strong",{text:"Nothing fits that build"}),"Switch Match to “1 swap” or “Any”, or clear a slot."));
   shown.forEach((x,i)=>list.append(comboCard(x.c,{rank:i+1,why:x.why,i:i%3})));
   const more=h("div",{class:"row",style:"justify-content:center;margin-top:14px"},
     results.length>shown.length?h("button",{class:"btn primary",onclick:()=>{F.page++;persistFinder();render();}},"Show 3 more"):null,
