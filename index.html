@@ -80,6 +80,12 @@ nav.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accen
 nav.tabs a:hover{color:var(--ink)}
 
 main{padding-block:24px 64px}
+@media (max-width:560px){.card-head{flex-wrap:wrap;align-items:center}.card-head>div[style*="flex:1"]{order:3;flex:1 1 100% !important}.card-head>:last-child{order:4}}
+.mustbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.mustbar .ico{width:30px;height:30px}.mustbar>span{flex:1;min-width:0}.mustbar .btn{margin-left:auto}
+@keyframes landed{0%{box-shadow:0 0 0 0 rgba(56,189,198,.55)}100%{box-shadow:0 0 0 18px rgba(56,189,198,0)}}
+.landed{animation:landed .9s ease-out 1;border-radius:16px}
+html.calm .landed{animation:none}
 .view-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
 .view-head h2{font-size:1.6rem}
 .view-head p{margin:4px 0 0;color:var(--muted);max-width:62ch}
@@ -966,6 +972,7 @@ function recommend(){
   const pool=allCombos(), scored=[];
   for(const c of pool){
     if(disliked.has(c.id)||!c.s.length) continue;
+    if(F.must&&!c.u.includes(F.must)) continue;
     if(F.hb&&!(c.hb||c.os)) continue;
     // loadout fit
     let have=0,miss=0,need=0; const missing=[];
@@ -1164,16 +1171,22 @@ async function render(){
   const tab=v==="item"?"arsenal":v;
   document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+tab?"page":"false"));
   moveTabBar();
-  if(v==="finder"&&S.lastKey===key&&$("#finderBody")){ const fb=$("#finderBody"); fb.replaceChildren(finderBody()); reveal(fb); return; }
+  if(v==="finder"&&S.lastKey===key&&$("#finderBody")){ const fb=$("#finderBody"); fb.replaceChildren(finderBody()); reveal(fb); requestAnimationFrame(jumpNow); return; }
   const node=await VIEWS[v]();
   if(seq!==renderSeq) return;
   const fresh=S.lastKey!==key; if(fresh) node.classList.add("view-enter");
   const app=$("#app"); const y=window.scrollY; app.replaceChildren(node); if(!fresh) window.scrollTo(0,y);
   S.lastKey=key;
   if(v==="finder") startHero(app);
-  requestAnimationFrame(()=>reveal(app));
+  requestAnimationFrame(()=>{reveal(app);jumpNow();});
 }
 window.addEventListener("hashchange",()=>{window.scrollTo(0,0);render();});
+/* Send people straight to the part of a page that matters (not the top). */
+function jumpNow(){ const id=S.jump; if(!id) return; S.jump=null; const t=document.getElementById(id); if(!t) return;
+  const hud=document.querySelector("header.hud"), off=(hud?hud.getBoundingClientRect().height:0)+14;
+  window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-off),behavior:"auto"});
+  t.classList.remove("landed"); void t.offsetWidth; t.classList.add("landed"); }
+function goTo(hash,id){ S.jump=id||null; if((location.hash||"#finder")===hash) render(); else location.hash=hash; }
 
 function persistFinder(){ store.set("finder",S.finder); }
 const HERO_ROT=["Kitsune","Dragon","Dough","Portal","Leopard","Godhuman","T-Rex","Buddha","Kabucha","Yama","Light","Ice"];
@@ -1197,7 +1210,7 @@ function hero(){
   [["w1",0],["w2",12],["w3",22]].forEach(([c,dy])=>{ const sv=document.createElementNS(NS,"svg"); sv.setAttribute("viewBox","0 0 2400 70"); sv.setAttribute("preserveAspectRatio","none"); sv.setAttribute("class",c); const pa=document.createElementNS(NS,"path"); pa.setAttribute("d",W); pa.setAttribute("transform","translate(0 "+dy+")"); sv.append(pa); waves.append(sv); });
   const words="The right combo for".split(" ").map((w,i)=>[h("span",{class:"w",style:"--i:"+i,text:w})," "]);
   const rw=h("span",{class:"rot","aria-live":"off"},h("span",{class:"rw",style:"--wc:"+HERO_COL[catOf(first)],text:first}));
-  const toFinder=()=>{const t=$("#finder-start"); if(t) t.scrollIntoView({behavior:"smooth",block:"start"});};
+  const toFinder=()=>{const t=$("#finderBody"); if(!t) return; const hud=document.querySelector("header.hud"); window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-(hud?hud.offsetHeight:0)-14),behavior:"smooth"});};
   return h("div",{class:"hero","data-rot":JSON.stringify(rot)},h("div",{class:"caustic","aria-hidden":"true"}),h("canvas",{class:"fx","aria-hidden":"true"}),
     h("div",{class:"hero-grid"},
       h("div",{class:"hero-copy"},
@@ -1294,13 +1307,13 @@ function finderBody(){
   const fi=n=>{ const NS="http://www.w3.org/2000/svg", sv=document.createElementNS(NS,"svg"); sv.setAttribute("viewBox","0 0 24 24"); sv.setAttribute("class","svgi"); sv.setAttribute("aria-hidden","true"); const p=document.createElementNS(NS,"path"); p.setAttribute("d",FI[n]); sv.append(p); return sv; };
   const tog=(on,icn,txt,fn,tip)=>h("button",{class:"chip fchip",type:"button","aria-pressed":on?"true":"false",title:tip||null,onclick:fn},fi(icn),txt);
   const moreCount=(F.race?1:0)+(F.stat?1:0)+(F.awakened?1:0)+(F.hb?1:0)+(F.dna!=="on"?1:0);
-  const dirty=moreCount||F.prio.length||F.mode!=="close"||F.target!==2.5;
+  const dirty=moreCount||F.must||F.prio.length||F.mode!=="close"||F.target!==2.5;
   const lvl=Math.round(F.target);
   const fhead=(t,extra)=>h("div",{class:"fhead"},h("span",{class:"label",text:t}),extra||null);
   const moreOpen=!!F.more;
   const controls=h("div",{class:"panel stack fpanel"},
-    h("div",{class:"fhead"},h("h3",{text:"Your build"}),dirty?h("button",{class:"freset",type:"button",title:"Reset filters (keeps your build)",onclick:()=>upd(()=>Object.assign(F,{race:"",stat:"",awakened:false,target:2.5,prio:[],hb:false,mode:"close",dna:"on"}))},fi("reset"),"Reset"):null),
-    h("div",{class:"grid2"},CATS.map(c=>itemInput("f-"+c,c,F.loadout[c],v=>upd(()=>F.loadout[c]=v)))),
+    h("div",{class:"fhead"},h("h3",{text:"Your build"}),dirty?h("button",{class:"freset",type:"button",title:"Reset filters (keeps your build)",onclick:()=>upd(()=>Object.assign(F,{race:"",stat:"",awakened:false,target:2.5,prio:[],hb:false,mode:"close",dna:"on",must:""}))},fi("reset"),"Reset"):null),
+    h("div",{class:"grid2"},CATS.map(c=>itemInput("f-"+c,c,F.loadout[c],v=>upd(()=>{if(F.must&&F.loadout[c]===F.must&&v!==F.must) F.must="";F.loadout[c]=v;})))),
     h("div",{class:"fgroup"},fhead("Match"),seg("f-mode",[["strict","Exact"],["close","1 swap"],["explore","Any"]],F.mode,v=>upd(()=>F.mode=v))),
     h("div",{class:"fgroup"},fhead("Difficulty",h("b",{class:"fword "+dcls(lvl),text:DIFF_WORD(F.target)})),
       h("div",{class:"dpick "+dcls(lvl),role:"group","aria-label":"Difficulty",id:"f-diff"},[1,2,3,4,5].map(n=>h("button",{type:"button",class:n<=lvl?"on":null,"aria-pressed":n===lvl?"true":"false","aria-label":DIFF_WORD(n),title:DIFF_WORD(n),style:"--n:"+n,onclick:()=>upd(()=>F.target=n)},h("i")))),
@@ -1327,8 +1340,10 @@ function finderBody(){
   shown.forEach((x,i)=>list.append(comboCard(x.c,{rank:i+1,why:x.why,i:i%3})));
   const more=h("div",{class:"row",style:"justify-content:center;margin-top:14px"},
     results.length>shown.length?h("button",{class:"btn primary",onclick:()=>{F.page++;persistFinder();render();}},"Show 3 more"):null,
-    F.page>0?h("button",{class:"btn ghost",onclick:()=>{F.page=0;persistFinder();render();const t=$("#finder-start"); if(t) t.scrollIntoView({behavior:"smooth"});}},"Back to top 3"):null);
-  return h("div",{class:"console"},controls,h("div",null,h("div",{class:"small muted",style:"margin-bottom:10px;text-align:right",text:results.length.toLocaleString()+" combos match"}),list,more));
+    F.page>0?h("button",{class:"btn ghost",onclick:()=>{F.page=0;persistFinder();S.jump="finder-results";render();}},"Back to top 3"):null);
+  const mustBar=F.must?h("div",{class:"mustbar"},icon(F.must,"ico sm"),h("span",null,"Only combos with ",h("b",{text:F.must})),
+    h("button",{class:"btn small ghost",type:"button",title:"Show every combo again",onclick:()=>upd(()=>F.must="")},"✕ Show all")):null;
+  return h("div",{class:"console"},controls,h("div",{id:"finder-results"},mustBar,h("div",{class:"small muted",style:"margin-bottom:10px;text-align:right",text:results.length.toLocaleString()+" combos match"}),list,more));
 }
 
 /* ----- discovery blocks under the Finder ----- */
@@ -1429,8 +1444,8 @@ function viewItem(){
       h("div",{style:"min-width:0"},h("div",{class:"kind",text:{fruit:"devil fruit",sword:"blade",gun:"firearm",style:"fighting style"}[cat]}),h("h2",{text:n}),
         h("p",{class:"muted",style:"margin:8px 0 0;max-width:60ch",text:list.length?(n+" shows up in "+list.length+" combos"+(topP.length?", most often next to "+topP.slice(0,3).map(x=>x[0]).join(", ")+".":".")):"No combos in the database use "+n+" yet."}),
         h("div",{class:"istats"},stat(list.length,"Combos"),stat(opens,"Opens a combo"),stat(list.filter(c=>c.os).length,"One-shot claims"),stat(avg!=null?DIFF_WORD(Math.round(avg*2)/2):"—","Typical difficulty")),
-        h("div",{class:"row"},h("button",{class:"btn primary",onclick:()=>{S.finder.loadout[cat]=n;S.finder.page=0;persistFinder();location.hash="#finder";}},"Find combos with "+n),
-          h("button",{class:"btn",onclick:()=>{S.builder.loadout[cat]=n;persistBuilder();location.hash="#builder";}},ic("wrench"),"Build with it")))),
+        h("div",{class:"row"},h("button",{class:"btn primary",onclick:()=>{const F=S.finder; F.loadout={fruit:"",sword:"",gun:"",style:""}; F.loadout[cat]=n; F.must=n; F.page=0; persistFinder(); goTo("#finder","finder-results");}},"Find combos with "+n),
+          h("button",{class:"btn",onclick:()=>{S.builder.loadout[cat]=n;persistBuilder();goTo("#builder","builder-start");}},ic("wrench"),"Build with it")))),
     h("div",{class:"console"},
       h("div",{class:"stack"},
         keys.length?h("div",{class:"panel"},h("h3",{text:"Most-used moves"}),keys.map(x=>h("div",{class:"keyrow",title:x.used+" combos use it"+(x.open?", "+x.open+" open with it":"")},h("span",{class:"kc",text:x.k}),h("span",{class:"kbar"},h("b",{style:"width:"+Math.round(100*x.used/Math.max(...keys.map(y=>y.used)))+"%"})),h("span",{class:"kcount",text:x.used})))):null,
@@ -1472,7 +1487,7 @@ function viewBuilder(){
   const shareForm=builderShare(v);
   return h("section",null,
     h("div",{class:"view-head"},headCopy("draft it, test it","Combo","Builder","Click keys to chain moves. Bad links light up instantly.")),
-    h("div",{class:"console"},
+    h("div",{class:"console",id:"builder-start"},
       h("div",{class:"panel stack"},h("h3",{text:"Loadout"}),h("div",{class:"grid2"},CATS.map(c=>itemInput("b-"+c,c,lo[c],val=>{lo[c]=val;re();}))),
         h("hr",{class:"sep"}),h("h3",{text:"Moves"}),palette,
         h("p",{class:"small muted",style:"margin:0",text:"Default PC keys: Q Flash Step, T race ability (V3), Y race awakening (V4), Space in air for Air Jump. Equip an item from the hotbar, then press its key."})),
@@ -1551,7 +1566,7 @@ function viewDNA(){
         h("p",{class:"small muted",style:"margin:0",text:"From "+D.n+" liked combo"+(D.n>1?"s":"")+". Average difficulty "+DIFF_WORD(Math.round(D.diff*2)/2).toLowerCase()+", about "+Math.round(D.len)+" inputs per combo."}),
         helix(D),
         h("div",null,h("span",{class:"label",text:"Items you gravitate to"}),h("div",{class:"row"},D.top.map(([i,n])=>h("span",null,itemTag(i)," ",h("span",{class:"small muted",text:"×"+n}))))),
-        h("div",{class:"row"},h("a",{class:"btn primary",href:"#finder",onclick:()=>{S.finder.dna="on";persistFinder();}},"Find more like this"),h("a",{class:"btn",href:"#finder",onclick:()=>{S.finder.dna="flip";persistFinder();}},"Explore a different style"))),
+        h("div",{class:"row"},h("a",{class:"btn primary",href:"#finder",onclick:e=>{e.preventDefault();S.finder.dna="on";persistFinder();goTo("#finder","finder-results");}},"Find more like this"),h("a",{class:"btn",href:"#finder",onclick:e=>{e.preventDefault();S.finder.dna="flip";persistFinder();goTo("#finder","finder-results");}},"Explore a different style"))),
       h("div",{class:"stack"},
         h("div",{class:"panel dna-bars"},
           bar("Difficulty",(D.diff-1)/4,"easy","hard"),
@@ -1659,7 +1674,7 @@ async function viewHub(){
     can&&uid!==S.uid?h("button",{class:"btn small ghost",onclick:()=>{toggleIn("follows",uid,!S.profile.follows.includes(uid));saveProfile();render();}},S.profile.follows.includes(uid)?"Following ✓":"Follow"):null); };
   const write=async(post)=>{ const doc=S.hub.get(S.uid)||{posts:[]}; try{ await S.db.doc("hub/"+S.uid).set({posts:(doc.posts||[]).concat([post]).slice(-120)}); return true; }catch(e){ toast("Couldn't post: "+(e&&e.message||"try again")); return false; } };
   const ref=S.hubRef&&getCombo(S.hubRef);
-  const composer=h("form",{class:"panel stack",onsubmit:async e=>{e.preventDefault(); const body=$("#hub-body",composer).value.trim(); if(!body) return;
+  const composer=h("form",{class:"panel stack",id:"hub-compose",onsubmit:async e=>{e.preventDefault(); const body=$("#hub-body",composer).value.trim(); if(!body) return;
       if(await write({id:uidGen(),title:$("#hub-title",composer).value.trim().slice(0,90),body:body.slice(0,1500),ref:S.hubRef||null,t:Date.now()})){S.hubRef=null;toast("Posted");}}},
     h("h3",{text:"Start a discussion"}),
     !can?h("p",{class:"notice"},"Log in to post, reply and follow players. ",h("button",{class:"linkish",type:"button",onclick:()=>window.bcfLogin&&window.bcfLogin()},"Log in")):null,
@@ -1757,10 +1772,10 @@ function openGuide(id){
           !can?h("span",{class:"small muted"},h("button",{class:"linkish",type:"button",onclick:()=>window.bcfLogin&&window.bcfLogin()},"Log in")," to rate."):null)),
       h("div",{class:"row"},
         h("button",{class:"btn primary",onclick:()=>{S.builder.steps=c.s.filter(s=>s.k!=="OR").map(s=>({i:s.i,k:s.k,h:s.h}));
-          for(const i of c.u){const k=catOf(i); if(k in S.builder.loadout) S.builder.loadout[k]=i;} persistBuilder(); dlg.close(); location.hash="#builder"; render();}},"Open in Builder"),
+          for(const i of c.u){const k=catOf(i); if(k in S.builder.loadout) S.builder.loadout[k]=i;} persistBuilder(); dlg.close(); goTo("#builder","builder-start");}},"Open in Builder"),
         h("button",{class:"btn",onclick:()=>{like(c.id);}},ic("heart"),S.profile.likes.includes(c.id)?"Liked":"Like"),
         h("button",{class:"btn",onclick:()=>{saveFav(c.id);}},ic("bookmark"),S.profile.saved.includes(c.id)?"Saved":"Save"),
-        h("button",{class:"btn ghost",onclick:()=>{S.hubRef=c.id;dlg.close();location.hash="#hub";render();}},"Discuss in Hub")),
+        h("button",{class:"btn ghost",onclick:()=>{S.hubRef=c.id;dlg.close();goTo("#hub","hub-compose");}},"Discuss in Hub")),
       c.by?h("p",{class:"small muted",style:"margin:0",text:"Credited to "+c.by+" on the source page."}):null));
   if(!dlg.open) dlg.showModal(); dlg.scrollTop=0;
 }
