@@ -1,0 +1,38 @@
+rules_version = '2';
+// Blox Combo Finder — paste this into Firebase console › Firestore Database › Rules, then Publish.
+// Everyone (even guests) can read community content. Only signed-in players can write,
+// and each player can only write their own documents. Admins (listed in /admins) can moderate.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function listOf(field, max) { return request.resource.data.keys().hasOnly([field]) && request.resource.data[field] is list && request.resource.data[field].size() <= max; }
+
+    // Private per-player data: likes, saves, follows, Combo DNA
+    match /data/users/{uid}/{docId} {
+      allow read, write: if isMe(uid);
+    }
+    // Public player card: name and picture shown on posts
+    match /profiles/{uid} {
+      allow read: if true;
+      allow write: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'photo'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 600;
+    }
+    // Shared combos, testing lab reports, social hub posts: one document per player
+    match /community/{uid} { allow read: if true; allow write: if (isMe(uid) && listOf('items', 60)) || isAdmin(); }
+    match /lab/{uid}       { allow read: if true; allow write: if (isMe(uid) && listOf('items', 150)) || isAdmin(); }
+    match /hub/{uid}       { allow read: if true; allow write: if (isMe(uid) && listOf('posts', 120)) || isAdmin(); }
+    // Ratings: one document per player holding all their votes
+    match /ratings/{uid} {
+      allow read: if true;
+      allow write: if isMe(uid) && request.resource.data.keys().hasOnly(['r']) && request.resource.data.r is map && request.resource.data.r.size() <= 3000;
+    }
+    // Moderation decisions (verify lab reports, hide posts): admins only
+    match /review/{docId} { allow read: if true; allow write: if isAdmin(); }
+    // Admin list: add documents here by hand in the Firebase console (document ID = the admin's user UID)
+    match /admins/{uid} { allow read: if isMe(uid); allow write: if false; }
+  }
+}

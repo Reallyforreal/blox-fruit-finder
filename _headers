@@ -1,0 +1,8 @@
+/assets/*
+  Cache-Control: public, max-age=86400
+/combos.json
+  Cache-Control: public, max-age=3600
+/config.js
+  Cache-Control: no-cache
+/auth.js
+  Cache-Control: no-cache
