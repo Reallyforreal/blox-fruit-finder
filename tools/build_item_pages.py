@@ -8,6 +8,7 @@ Run from the repository root after combos.json changes:
 It reads combos.json and assets/icons.json and writes:
     items/index.html            all 113 items, grouped by type
     items/<slug>/index.html     one page per fruit, sword, gun and fighting style
+    privacy/index.html          the privacy policy (text is in PRIVACY below)
     sitemap.xml                 every page, for Google and Bing
 
 Their shared styles live in items/items.css (edited by hand).
@@ -118,13 +119,57 @@ def foot(depth):
     up = "../" * depth
     return f"""</main>
 <footer><div class="wrap foot">
-  <p><b>Blox Combo Finder</b> · <a href="{up}">Combo finder</a> · <a href="{up}items/">All items</a> · <a href="{up}#builder">Combo builder</a></p>
+  <p><b>Blox Combo Finder</b> · <a href="{up}">Combo finder</a> · <a href="{up}items/">All items</a> · <a href="{up}#builder">Combo builder</a> · <a href="{up}privacy/">Privacy</a></p>
   <p>Combo write-ups and item artwork come from Blox Fruits Wiki contributors (CC BY-SA). Combo authors are credited where they signed their work. Unofficial fan project, not affiliated with the game's developers or Roblox.</p>
 </div></footer>
 {COUNT_JS}
 </body>
 </html>
 """
+
+
+# Privacy policy. Google AdSense requires the "Ads" part. When the site starts or stops
+# collecting something, update the text and PRIVACY_UPDATED.
+CONTACT_EMAIL = "[contact email goes here]"
+PRIVACY_UPDATED = "December 22, 2026"
+PRIVACY = [
+    ("The short version", """<ul>
+<li>You can use the finder without an account.</li>
+<li>If you make an account, we keep what it needs to work.</li>
+<li>Ads on this site come from Google, which uses cookies.</li>
+<li>We don't sell your account details.</li></ul>"""),
+    ("Without an account", """<p>Your theme, finder filters and unfinished builds are saved in your own browser. Clearing your browser data removes them.</p>
+<p>The companies that deliver the site (our web host, Google Fonts and Google Firebase) receive your IP address and browser type, as happens on any website.</p>"""),
+    ("With an account", """<p>Accounts run on Google Firebase. It stores your email address, your player name, and your picture if you log in with Google. Your password goes to Firebase, and we can't see it.</p>
+<p><b>Other players can't see:</b> your email address, likes, saves and follows.</p>
+<p><b>Anyone can see:</b> your player name and picture, and the combos, ratings, Testing Lab reports and Social Hub posts you share. Please don't post your real name, address, school or phone number.</p>"""),
+    ("Ads", """<p>This site may show ads from Google.</p><ul>
+<li>Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this website or other websites.</li>
+<li>Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to this site and other sites on the Internet.</li>
+<li>You can opt out of personalized advertising in <a href="https://www.google.com/settings/ads">Google's Ads Settings</a>, or for other companies at <a href="https://www.aboutads.info/">aboutads.info</a>.</li></ul>
+<p>Google explains <a href="https://policies.google.com/technologies/partner-sites">how it uses information from sites like this one</a>.</p>"""),
+    ("Players under 13", """<p>You can use the finder without an account. Please don't make an account or post if you are under 13.</p>
+<p>Parents and guardians: if your child made an account, write to us. We can show you what it holds and delete it.</p>"""),
+    ("See or delete your data", """<p>Write to <b>{contact}</b> from the email address on your account, and we will send you a copy or delete it.</p>"""),
+    ("Changes", """<p>If this policy changes, we will update this page and the date at the top.</p>"""),
+]
+
+
+def privacy_page():
+    up = "../"
+    title = "Privacy Policy | Blox Combo Finder"
+    desc = "What Blox Combo Finder saves, who can see it, how ads use cookies and how to delete your data."
+    ld = {"@context": "https://schema.org", "@type": "WebPage", "name": title, "description": desc,
+          "url": SITE + "privacy/", "isPartOf": {"@type": "WebSite", "name": "Blox Combo Finder", "url": SITE}}
+    out = head(title, desc, "privacy/", 1, ld)
+    out += f"""<nav class="crumbs" aria-label="Breadcrumb"><a href="{up}">Home</a><span>›</span><span aria-current="page">Privacy</span></nav>
+<section class="hero plain"><div class="hero-text"><span class="kind">Your data</span><h1>Privacy policy</h1>
+<p class="lede">What this site saves, who can see it, and how to delete it. Last updated {PRIVACY_UPDATED}.</p></div></section>
+<div class="policy">
+"""
+    for h, body in PRIVACY:
+        out += f'<section class="panel"><h2>{esc(h)}</h2>{body.replace("{contact}", esc(CONTACT_EMAIL))}</section>\n'
+    return out + "</div>\n" + foot(1)
 
 
 class Site:
@@ -366,13 +411,15 @@ def main():
         write(os.path.join(items_dir, slug(n), "index.html"), page)
     write(os.path.join(items_dir, "index.html"), site.index_page())
 
-    urls = [(SITE, "1.0"), (SITE + "items/", "0.8")] + [(f"{SITE}items/{slug(n)}/", "0.7") for n in names]
+    write(os.path.join(ROOT, "privacy", "index.html"), privacy_page())
+
+    urls = [(SITE, "1.0"), (SITE + "items/", "0.8"), (SITE + "privacy/", "0.3")] + [(f"{SITE}items/{slug(n)}/", "0.7") for n in names]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += [f"  <url><loc>{u}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>" for u, p in urls]
     sm.append("</urlset>")
     write(os.path.join(ROOT, "sitemap.xml"), "\n".join(sm) + "\n")
-    print(f"Wrote {len(names)} item pages, items/index.html and sitemap.xml ({len(urls)} addresses).")
+    print(f"Wrote {len(names)} item pages, items/index.html, privacy/index.html and sitemap.xml ({len(urls)} addresses).")
 
 
 if __name__ == "__main__":
