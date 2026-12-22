@@ -23,7 +23,7 @@ import os
 import re
 import sys
 
-SITE = "https://reallyforreal.github.io/blox-fruit-finder/"
+SITE = "https://bloxfruitcombofinder.com/"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 CATS = ["fruit", "sword", "gun", "style"]
