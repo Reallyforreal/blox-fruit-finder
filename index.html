@@ -794,6 +794,23 @@ dialog.auth{width:min(780px,calc(100vw - 24px))}
 #acctBtn{display:inline-flex;align-items:center;gap:7px}
 #acctBtn[hidden]{display:none!important}
 </style>
+
+<style>
+/* ===== wide screens: use the full width and scale everything up with it =====
+   --z is the page scale. Sizes in vw/dvh ignore zoom, so dialogs divide by it. */
+:root{--z:1}
+@media (min-width:1200px){.wrap{max-width:1680px;padding-left:3%;padding-right:3%}}
+@media (min-width:1500px){:root{--z:1.1}}
+@media (min-width:1680px){:root{--z:1.2}}
+@media (min-width:1840px){:root{--z:1.3}}
+@media (min-width:2200px){:root{--z:1.5}}
+@media (min-width:2500px){:root{--z:1.7}}
+@media (min-width:1500px){
+  body{zoom:var(--z)}
+  dialog.guide{max-height:calc(100dvh/var(--z) - 24px)}
+  dialog.picker{max-height:min(760px,calc(100dvh/var(--z) - 24px))}
+}
+</style>
 </head>
 <body>
 <header class="hud">
@@ -1228,7 +1245,7 @@ function hero(){
   [["w1",0],["w2",12],["w3",22]].forEach(([c,dy])=>{ const sv=document.createElementNS(NS,"svg"); sv.setAttribute("viewBox","0 0 2400 70"); sv.setAttribute("preserveAspectRatio","none"); sv.setAttribute("class",c); const pa=document.createElementNS(NS,"path"); pa.setAttribute("d",W); pa.setAttribute("transform","translate(0 "+dy+")"); sv.append(pa); waves.append(sv); });
   const words="The right combo for".split(" ").map((w,i)=>[h("span",{class:"w",style:"--i:"+i,text:w})," "]);
   const rw=h("span",{class:"rot","aria-live":"off"},h("span",{class:"rw",style:"--wc:"+HERO_COL[catOf(first)],text:first}));
-  const toFinder=()=>{const t=$("#finderBody"); if(!t) return; const hud=document.querySelector("header.hud"); window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-(hud?hud.offsetHeight:0)-14),behavior:"smooth"});};
+  const toFinder=()=>{const t=$("#finderBody"); if(!t) return; const hud=document.querySelector("header.hud"); window.scrollTo({top:Math.max(0,t.getBoundingClientRect().top+window.scrollY-(hud?hud.getBoundingClientRect().height:0)-14),behavior:"smooth"});};
   return h("div",{class:"hero","data-rot":JSON.stringify(rot)},h("div",{class:"caustic","aria-hidden":"true"}),h("canvas",{class:"fx","aria-hidden":"true"}),
     h("div",{class:"hero-grid"},
       h("div",{class:"hero-copy"},
@@ -1280,7 +1297,7 @@ function startHero(root){
   },2800);
   // particles: rising bubbles and gold sparks
   const cv=heroEl.querySelector(".fx"), ctx=cv.getContext&&cv.getContext("2d"); if(!ctx||reduce) return;
-  let cw=0,ch=0; const dpr=Math.min(2,window.devicePixelRatio||1);
+  let cw=0,ch=0; const dpr=Math.min(2,(window.devicePixelRatio||1)*(parseFloat(getComputedStyle(document.body).zoom)||1));
   const size2=()=>{ cw=cv.clientWidth; ch=cv.clientHeight; cv.width=cw*dpr; cv.height=ch*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); };
   size2(); if(window.ResizeObserver) new ResizeObserver(size2).observe(cv);
   const P=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3.2,s:.15+Math.random()*.5,ph:Math.random()*6.3,spark:Math.random()<.3}));
