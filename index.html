@@ -153,6 +153,8 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .pill{font-family:var(--mono);font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:5px;letter-spacing:.03em;text-transform:uppercase;border:1px solid currentColor}
 .d1,.d1-5{color:var(--good)} .d2,.d2-5{color:var(--good)} .d3,.d3-5{color:var(--warn)} .d4,.d4-5,.d5{color:var(--bad)} .dn{color:var(--muted)}
 .claim{font-size:.72rem;font-weight:600;color:var(--gold);border:1px dashed var(--gold);border-radius:5px;padding:1px 6px}
+.claim.c-old{color:var(--bad);border:1px solid var(--bad)} .claim.c-check{color:var(--warn);border-color:var(--warn)}
+.oldbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
 
 /* combo cards */
 .cards{display:grid;gap:14px}
@@ -618,7 +620,7 @@ nav.tabs a{transition:color .2s,transform .2s}
 nav.tabs a:hover{transform:translateY(-1px)}
 .rv{opacity:0;transform:translateY(34px) scale(.985);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
-.hold,.hold *{animation-play-state:paused!important}
+.hold:not(.sbox):not(.step),.hold:not(.sbox):not(.step) *{animation-play-state:paused!important}
 .fact .ico{animation:floaty 6s ease-in-out infinite}
 .fact:nth-child(2) .ico{animation-delay:-2s}.fact:nth-child(3) .ico{animation-delay:-4s}.fact:nth-child(6) .ico{animation-delay:-1s}
 @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -8px}}
@@ -902,7 +904,7 @@ const DIFF_WORD=d=>d==null?"Unrated":d<=1.5?"Very easy":d<=2?"Easy":d<=2.5?"Easy
 const dcls=d=>d==null?"dn":"d"+String(d).replace(".","-");
 
 const S={
-  combos:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),open:new Map(),trans:new Map(),moveUse:new Map(),
+  combos:[],old:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),open:new Map(),trans:new Map(),moveUse:new Map(),
   db:null,user:null,uid:null,canEdit:false,dbReady:false,
   profile:{likes:[],dislikes:[],saved:[],follows:[],mine:[]},
   community:new Map(),ratings:new Map(),lab:new Map(),hub:new Map(),review:{lab:{},community:{},hub:{}},
@@ -916,12 +918,16 @@ const keyOf=s=>s.i+" "+s.k;
 
 /* ---------- data ---------- */
 async function loadData(){
-  const [r,ri]=await Promise.all([fetch("combos.json"),fetch("assets/icons.json").catch(()=>null)]); const d=await r.json();
+  const [r,ri,ro]=await Promise.all([fetch("combos.json"),fetch("assets/icons.json").catch(()=>null),fetch("outdated.json").catch(()=>null)]); const d=await r.json();
+  let od=null; try{ od=ro&&ro.ok?await ro.json():null; }catch(e){}
   try{ S.icons=ri&&ri.ok?await ri.json():{}; }catch(e){ S.icons={}; }
   S.catalog=d.catalog;
   for(const c of CATS) for(const n of d.catalog[c]){ S.cat.set(n,c); S.slugs.set(slug(n),n); }
   for(const a of ABILITIES) S.cat.set(a,"ability");
-  S.combos=d.combos; for(const c of S.combos){S.byId.set(c.id,c);}
+  /* Combos written before an item in them was reworked (outdated.json) stay out of every list unless asked for. */
+  for(const c of d.combos){ S.byId.set(c.id,c); if(!od) continue;
+    const w=od.old[c.id]||od.check[c.id]; if(w){ c.fs=od.old[c.id]?"old":"check"; c.why=w.map(i=>od.reasons[i]); } }
+  S.combos=d.combos.filter(c=>c.fs!=="old"); S.old=d.combos.filter(c=>c.fs==="old"); for(const c of S.old) c.len=c.s.filter(s=>s.k!=="OR").length;
   for(const c of S.combos){
     const seq=c.s.filter(s=>s.k!=="OR");
     let first=true,prev=null;
@@ -1004,7 +1010,7 @@ function dna(){
 function recommend(){
   const F=S.finder, lo=F.loadout, D=F.dna!=="off"?dna():null, flip=F.dna==="flip";
   const disliked=new Set(S.profile.dislikes);
-  const pool=allCombos(), scored=[];
+  const pool=F.old?allCombos().concat(S.old):allCombos(), scored=[];
   for(const c of pool){
     if(disliked.has(c.id)||!c.s.length) continue;
     if(F.must&&!c.u.includes(F.must)) continue;
@@ -1040,6 +1046,7 @@ function recommend(){
       sc+= flip ? (15-dsc)*0.8 : dsc;
       if(!flip&&a>=1) why.push("Matches your DNA");
       if(flip&&a===0) why.push("Outside your usual style"); }
+    if(c.fs==="old") sc-=40; else if(c.fs==="check") sc-=6;
     // community
     const g=S.agg.get(c.id); if(g){ sc+=(g.be-3)*5+(g.br-3)*3; why.push("★ "+g.ae.toFixed(1)+" from "+g.n+" player"+(g.n>1?"s":"")); }
     if(c.cat==="community") why.push("Player-made");
@@ -1122,7 +1129,7 @@ function stepsRow(steps,max=12){ const r=h("div",{class:"steps"}); steps.slice(0
 function headCopy(k,a,b,t){ return h("div",null,h("span",{class:"kicker",text:k}),h("h2",null,a+" ",h("em",{text:b})),h("p",{text:t})); }
 function itemTag(i){ const c=catOf(i); return c==="ability"?h("span",{class:"tag c-ability"},h("i"),i):h("a",{class:"tag c-"+c,href:"#item-"+slug(i),style:"text-decoration:none;color:var(--ink)"},icon(i,"ico xs"),i); }
 function diffPill(d,raw){ const on=d==null?0:Math.round(d); return h("span",{class:"dmeter "+dcls(d),title:raw?("Author's label: "+raw):"Difficulty"},h("span",{class:"bars","aria-hidden":"true"},[1,2,3,4,5].map(i=>h("i",{class:i<=on?"on":null}))),DIFF_WORD(d)); }
-function claims(c){ const r=[]; if(c.os) r.push(h("span",{class:"claim",text:"One-shot claim"})); if(c.hb) r.push(h("span",{class:"claim",text:"30M bounty"})); if(c.uk) r.push(h("span",{class:"claim",text:"Unkentrickable"})); return r; }
+function claims(c){ const r=[]; if(c.fs) r.push(h("span",{class:"claim "+(c.fs==="old"?"c-old":"c-check"),title:c.why.join(" "),text:c.fs==="old"?"Before rework":"Might be outdated"})); if(c.os) r.push(h("span",{class:"claim",text:"One-shot claim"})); if(c.hb) r.push(h("span",{class:"claim",text:"30M bounty"})); if(c.uk) r.push(h("span",{class:"claim",text:"Unkentrickable"})); return r; }
 
 function comboCard(c,opt={}){
   const liked=S.profile.likes.includes(c.id), saved=S.profile.saved.includes(c.id);
@@ -1332,22 +1339,28 @@ function viewFinder(){
     h("div",{class:"view-head",id:"finder-start",style:"scroll-margin-top:130px"},headCopy("pick your poison","Combo","Finder","Your loadout in. Three combos out.")),
     h("div",{id:"finderBody"},finderBody()),spotlight(),quickPicks(),byNumbers(),creators());
 }
+/* How many hidden combos an item has because that item itself was reworked, and why. */
+function oldInfo(n){ const l=S.old.filter(c=>c.u.includes(n)); if(!l.length) return null;
+  const cnt=new Map(); for(const c of l) for(const w of c.why) if(w.startsWith(n+" was ")) cnt.set(w,(cnt.get(w)||0)+1);
+  const own=[...cnt].sort((a,b)=>b[1]-a[1])[0];
+  return {n,c:l.length,list:l,cur:S.itemCount.get(n)||0,why:own?own[0]:"Another item in them was reworked."}; }
 function finderBody(){
   const F=S.finder;
   const upd=(fn)=>{fn();F.page=0;persistFinder();render();};
   const results=recommend(); const shown=results.slice(0,3*(F.page+1));
   const D=dna();
+  const oldFor=!results.length&&!F.old?[F.must,...CATS.map(c=>F.loadout[c])].filter(Boolean).map(oldInfo).find(o=>o&&!o.cur):null;
   /* Filter panel: the 4 everyday filters up top, the rest tucked under "More filters". */
   const FI={damage:"M13 2 4 14h7l-1 8 9-12h-7z",safe:"M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z M9 12l2 2 4-4",short:"M12 7v5l3 2 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",air:"M5 15l7-7 7 7 M5 20l7-7 7 7",ground:"M3 20h18 M6 16l3-5 3 3 4-7 3 9",aw:"M12 3l2.4 5.6L20 9.3l-4.3 4 1.2 6L12 16.4 7.1 19.3l1.2-6L4 9.3l5.6-.7z",hb:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 12h.01",dna:"M7 3c0 6 10 6 10 12s-10 6-10 6 M17 3c0 6-10 6-10 12s10 6 10 6 M8 7h8 M8 17h8",sliders:"M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4",chev:"M6 9l6 6 6-6",reset:"M4 12a8 8 0 1 0 2.3-5.7 M4 4v4h4"};
   const fi=n=>{ const NS="http://www.w3.org/2000/svg", sv=document.createElementNS(NS,"svg"); sv.setAttribute("viewBox","0 0 24 24"); sv.setAttribute("class","svgi"); sv.setAttribute("aria-hidden","true"); const p=document.createElementNS(NS,"path"); p.setAttribute("d",FI[n]); sv.append(p); return sv; };
   const tog=(on,icn,txt,fn,tip)=>h("button",{class:"chip fchip",type:"button","aria-pressed":on?"true":"false",title:tip||null,onclick:fn},fi(icn),txt);
-  const moreCount=(F.race?1:0)+(F.stat?1:0)+(F.awakened?1:0)+(F.hb?1:0)+(F.dna!=="on"?1:0);
+  const moreCount=(F.old?1:0)+(F.race?1:0)+(F.stat?1:0)+(F.awakened?1:0)+(F.hb?1:0)+(F.dna!=="on"?1:0);
   const dirty=moreCount||F.must||F.prio.length||F.mode!=="close"||F.target!==2.5;
   const lvl=Math.round(F.target);
   const fhead=(t,extra)=>h("div",{class:"fhead"},h("span",{class:"label",text:t}),extra||null);
   const moreOpen=!!F.more;
   const controls=h("div",{class:"panel stack fpanel"},
-    h("div",{class:"fhead"},h("h3",{text:"Your build"}),dirty?h("button",{class:"freset",type:"button",title:"Reset filters (keeps your build)",onclick:()=>upd(()=>Object.assign(F,{race:"",stat:"",awakened:false,target:2.5,prio:[],hb:false,mode:"close",dna:"on",must:""}))},fi("reset"),"Reset"):null),
+    h("div",{class:"fhead"},h("h3",{text:"Your build"}),dirty?h("button",{class:"freset",type:"button",title:"Reset filters (keeps your build)",onclick:()=>upd(()=>Object.assign(F,{race:"",stat:"",awakened:false,target:2.5,prio:[],hb:false,mode:"close",dna:"on",must:"",old:false}))},fi("reset"),"Reset"):null),
     h("div",{class:"grid2"},CATS.map(c=>itemInput("f-"+c,c,F.loadout[c],v=>upd(()=>{if(F.must&&F.loadout[c]===F.must&&v!==F.must) F.must="";F.loadout[c]=v;})))),
     h("div",{class:"fgroup"},fhead("Match"),seg("f-mode",[["strict","Exact"],["close","1 swap"],["explore","Any"]],F.mode,v=>upd(()=>F.mode=v))),
     h("div",{class:"fgroup"},fhead("Difficulty",h("b",{class:"fword "+dcls(lvl),text:DIFF_WORD(F.target)})),
@@ -1364,14 +1377,15 @@ function finderBody(){
         h("div",{class:"field"},h("label",{class:"label",for:"f-stat",text:"Main stat"}),h("select",{id:"f-stat",onchange:e=>upd(()=>F.stat=e.target.value)},h("option",{value:"",text:"Hybrid"}),["Fruit","Sword","Gun","Melee"].map(r=>h("option",{value:r,selected:F.stat===r,text:r}))))),
       h("div",{class:"chipset"},
         tog(F.awakened,"aw","Awakened",()=>upd(()=>F.awakened=!F.awakened),"My fruit is awakened"),
-        tog(F.hb,"hb","30M only",()=>upd(()=>F.hb=!F.hb),"Only one-shot and bounty-hunting combos")),
+        tog(F.hb,"hb","30M only",()=>upd(()=>F.hb=!F.hb),"Only one-shot and bounty-hunting combos"),
+        S.old.length?tog(F.old,"reset","Show outdated",()=>upd(()=>F.old=!F.old),"Also show combos written before a rework"):null),
       h("div",{class:"fgroup"},fhead("Combo DNA",h("span",{class:"fhint",text:D?"from "+D.n+" like"+(D.n>1?"s":""):"learns from your likes"})),seg("f-dna",[["on","My style"],["off","Off"],["flip","Surprise"]],F.dna,v=>upd(()=>F.dna=v)))
     ):null
   );
   S.moreAnim=false;
   const sig=shown.map(x=>x.c.id).join(",");
   const list=h("div",{class:"cards"+(sig!==S.lastSig?" stagger":"")}); S.lastSig=sig;
-  if(!shown.length) list.append(h("div",{class:"empty"},h("strong",{text:"Nothing fits that build"}),"Switch Match to “1 swap” or “Any”, or clear a slot."));
+  if(!shown.length) list.append(h("div",{class:"empty"},...(oldFor?[h("strong",{text:"No up-to-date "+oldFor.n+" combos yet"}),oldFor.why+" We hid "+oldFor.c+" combo"+(oldFor.c===1?"":"s")+" written before that. ",h("button",{class:"linkish",type:"button",onclick:()=>upd(()=>F.old=true)},"Show them anyway")]:[h("strong",{text:"Nothing fits that build"}),"Switch Match to “1 swap” or “Any”, or clear a slot."])));
   shown.forEach((x,i)=>list.append(comboCard(x.c,{rank:i+1,why:x.why,i:i%3})));
   const more=h("div",{class:"row",style:"justify-content:center;margin-top:14px"},
     results.length>shown.length?h("button",{class:"btn primary",onclick:()=>{F.page++;persistFinder();render();}},"Show 3 more"):null,
@@ -1463,21 +1477,21 @@ function viewArsenal(){
 function viewItem(){
   const n=S.slugs.get(location.hash.slice(6)); const cat=catOf(n);
   if(S.itemFor!==n){ S.itemFor=n; S.itemPage=1; }
-  const list=S.combos.filter(c=>c.u.includes(n));
+  const old=oldInfo(n), showOld=!!(old&&S.showOld===n), list=S.combos.filter(c=>c.u.includes(n));
   const rated=list.filter(c=>c.d!=null);
   const partners=new Map(); for(const c of list) for(const i of c.u) if(i!==n) partners.set(i,(partners.get(i)||0)+1);
   const topP=[...partners.entries()].sort((a,b)=>b[1]-a[1]);
   const opens=[...S.open.entries()].filter(([k])=>k.startsWith(n+" ")).reduce((s,[,v])=>s+v,0);
   const keys=MOVES[cat].map(k=>({k,used:S.moveUse.get(n+" "+k)||0,open:S.open.get(n+" "+k)||0})).filter(x=>x.used);
   const sorts={easy:(a,b)=>(a.d??9)-(b.d??9)||a.len-b.len,oneshot:(a,b)=>(b.os||0)-(a.os||0)||(a.d??9)-(b.d??9),short:(a,b)=>a.len-b.len};
-  const sorted=list.slice().sort(sorts[S.itemSort]||sorts.easy); const shown=sorted.slice(0,6*S.itemPage);
+  const by=sorts[S.itemSort]||sorts.easy; const sorted=list.slice().sort(by).concat(showOld?old.list.slice().sort(by):[]); const shown=sorted.slice(0,6*S.itemPage);
   const stat=(v,l)=>h("div",null,typeof v==="number"?h("b",{"data-to":String(v),text:v.toLocaleString()}):h("b",{text:v}),h("span",{text:l}));
   const avg=rated.length?rated.reduce((s,c)=>s+c.d,0)/rated.length:null;
   return h("section",{style:"--c:var(--"+cat+")"},
     h("div",{class:"row",style:"margin-bottom:12px"},h("a",{class:"btn small ghost",href:"#arsenal"},"← Arsenal")),
     h("div",{class:"ibanner"},h("div",{class:"halo"},icon(n,"ico xl")),
       h("div",{style:"min-width:0"},h("div",{class:"kind",text:{fruit:"devil fruit",sword:"blade",gun:"firearm",style:"fighting style"}[cat]}),h("h2",{text:n}),
-        h("p",{class:"muted",style:"margin:8px 0 0;max-width:60ch",text:list.length?(n+" shows up in "+list.length+" combos"+(topP.length?", most often next to "+topP.slice(0,3).map(x=>x[0]).join(", ")+".":".")):"No combos in the database use "+n+" yet."}),
+        h("p",{class:"muted",style:"margin:8px 0 0;max-width:60ch",text:list.length?(n+" shows up in "+list.length+" combos"+(topP.length?", most often next to "+topP.slice(0,3).map(x=>x[0]).join(", ")+".":".")):old?"No up-to-date combos use "+n+" yet.":"No combos in the database use "+n+" yet."}),
         h("div",{class:"istats"},stat(list.length,"Combos"),stat(opens,"Opens a combo"),stat(list.filter(c=>c.os).length,"One-shot claims"),stat(avg!=null?DIFF_WORD(Math.round(avg*2)/2):"—","Typical difficulty")),
         h("div",{class:"row"},h("button",{class:"btn primary",onclick:()=>{const F=S.finder; F.loadout={fruit:"",sword:"",gun:"",style:""}; F.loadout[cat]=n; F.must=n; F.page=0; persistFinder(); goTo("#finder","finder-results");}},"Find combos with "+n),
           h("button",{class:"btn",onclick:()=>{S.builder.loadout[cat]=n;persistBuilder();goTo("#builder","builder-start");}},ic("wrench"),"Build with it")))),
@@ -1487,6 +1501,8 @@ function viewItem(){
         topP.length?h("div",{class:"panel"},h("h3",{text:"Best partners"}),h("div",{class:"partners"},topP.slice(0,10).map(([p,c])=>h("a",{class:"partner",href:"#item-"+slug(p)},icon(p,"ico md"),h("span",null,p,h("small",{text:c+" combos together"})))))):null),
       h("div",null,
         h("div",{class:"row",style:"justify-content:space-between;margin-bottom:12px"},h("h3",{text:"Top combos"}),seg("item-sort",[["easy","Easiest"],["oneshot","One-shot"],["short","Shortest"]],S.itemSort,v=>{S.itemSort=v;S.itemPage=1;render();})),
+        old?h("div",{class:"notice oldbar"},h("span",null,h("b",{text:old.why+" "}),old.c+" older combo"+(old.c===1?" is ":"s are ")+(showOld?"shown last, with a red label.":"hidden because "+(old.c===1?"it may":"they may")+" not work now.")),
+          h("button",{class:"btn small",type:"button",onclick:()=>{S.showOld=showOld?null:n;if(!showOld)S.itemPage=Math.max(S.itemPage,Math.floor(list.length/6)+1);render();}},showOld?"Hide them":"Show them")):null,
         h("div",{class:"cards stagger"},shown.map((c,i)=>comboCard(c,{i:i%6}))),
         sorted.length>shown.length?h("div",{class:"row",style:"justify-content:center;margin-top:14px"},h("button",{class:"btn primary",onclick:()=>{S.itemPage++;render();}},"Show more")):null)));
 }
@@ -1785,6 +1801,7 @@ function openGuide(id){
       h("div",{class:"row",style:"margin-top:8px"},diffPill(c.d,c.dr),h("span",{class:"small muted",text:c.len+" inputs"}),claims(c))),
       h("button",{class:"btn small",onclick:()=>dlg.close(),"aria-label":"Close guide"},"Close")),
     h("div",{class:"g-body"},
+      c.fs?h("div",{class:"notice small"},h("b",{text:c.fs==="old"?"Written before a rework. ":"Might be outdated. "}),c.why.join(" ")+(c.fs==="old"?" The keys are the same but the moves changed, so this may not work now.":" We couldn't confirm whether this combo was written before or after it.")):null,
       h("div",{class:"row"},c.u.map(itemTag),c.race?c.race.map(r=>h("span",{class:"tag",text:r+" race"})):null,c.st?c.st.map(s=>h("span",{class:"tag",text:s+" main"})):null,c.fr&&!c.u.includes(c.fr)?h("span",{class:"tag",text:"Fruit: "+c.fr}):null),
       bigStrip(c.s),h("details",{class:"walkd"},h("summary",{text:"Full breakdown: keys, holds and tips"}),walk),
       c.n?h("div",null,h("span",{class:"label",text:"Author's notes"}),h("div",{class:"quote",text:c.n})):null,
