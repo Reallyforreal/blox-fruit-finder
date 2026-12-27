@@ -925,7 +925,7 @@ const DIFF_WORD=d=>d==null?"Unrated":d<=1.5?"Very easy":d<=2?"Easy":d<=2.5?"Easy
 const dcls=d=>d==null?"dn":"d"+String(d).replace(".","-");
 
 const S={
-  skins:{},forms:{},formKind:{},combos:[],old:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),open:new Map(),trans:new Map(),moveUse:new Map(),
+  skins:{},forms:{},formKind:{},combos:[],old:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),goneCat:new Map(),renamed:{},retired:{},open:new Map(),trans:new Map(),moveUse:new Map(),
   db:null,user:null,uid:null,canEdit:false,dbReady:false,
   profile:{likes:[],dislikes:[],saved:[],follows:[],mine:[]},
   community:new Map(),ratings:new Map(),lab:new Map(),hub:new Map(),review:{lab:{},community:{},hub:{}},
@@ -934,7 +934,10 @@ const S={
   builder:Object.assign({loadout:{fruit:"Portal",sword:"Shark Anchor",gun:"Kabucha",style:"Godhuman"},steps:[]},store.get("builder",{})),
   hubFilter:"all",hubRef:null,favSort:"new"
 };
-const catOf=i=>S.cat.get(i)||"ability";
+const catOf=i=>S.cat.get(i)||S.goneCat.get(i)||"ability";
+/* Items that left the game: "renamed" is the same item under a new name, "retired" was replaced by a different one (combos.json). */
+const renamed=i=>S.renamed[i]||i;
+const nowItem=i=>S.renamed[i]||S.retired[i]||i;
 const keyOf=s=>s.i+" "+s.k;
 
 /* ---------- data ---------- */
@@ -946,10 +949,17 @@ async function loadData(){
   S.catalog=d.catalog;
   for(const c of CATS) for(const n of d.catalog[c]){ S.cat.set(n,c); S.slugs.set(slug(n),n); }
   for(const a of ABILITIES) S.cat.set(a,"ability");
+  S.renamed=d.renamed||{}; S.retired=d.retired||{};
+  for(const [o,n] of Object.entries(Object.assign({},S.renamed,S.retired))){ S.goneCat.set(o,S.cat.get(n)); S.slugs.set(slug(o),n); }
+  /* A build saved in this browser may still name an old item. */
+  for(const l of [S.finder.loadout,S.builder.loadout]) for(const k of Object.keys(l)) if(l[k]) l[k]=nowItem(l[k]);
+  if(S.finder.must) S.finder.must=nowItem(S.finder.must);
+  for(const s of S.builder.steps||[]) if(s) s.i=nowItem(s.i);
   /* Combos written before an item in them was reworked (outdated.json) stay out of every list unless asked for. */
   for(const c of d.combos){ S.byId.set(c.id,c); if(!od) continue;
     const w=od.old[c.id]||od.check[c.id]; if(w){ c.fs=od.old[c.id]?"old":"check"; c.why=w.map(i=>od.reasons[i]); } }
-  S.combos=d.combos.filter(c=>c.fs!=="old"); S.old=d.combos.filter(c=>c.fs==="old"); for(const c of S.old) c.len=c.s.filter(s=>s.k!=="OR").length;
+  S.combos=d.combos.filter(c=>c.fs!=="old"); S.old=d.combos.filter(c=>c.fs==="old"&&!c.u.some(i=>S.retired[i])); /* combos with a retired item only open from someone's saved list */ 
+  for(const c of d.combos) if(c.fs==="old") c.len=c.s.filter(s=>s.k!=="OR").length;
   for(const c of S.combos){
     const seq=c.s.filter(s=>s.k!=="OR");
     let first=true,prev=null;
@@ -972,7 +982,7 @@ function communityCombos(){
   for(const [uid,doc] of S.community){ for(const it of (doc.items||[])){
     if(!it||!Array.isArray(it.steps)) continue;
     const id="u."+uid+"."+it.id; if(S.review.community[id]==="hidden") continue;
-    const s=it.steps.filter(x=>x&&typeof x.i==="string"&&typeof x.k==="string").slice(0,40).map(x=>({i:x.i,k:x.k,h:x.h==="hold"?"hold":undefined}));
+    const s=it.steps.filter(x=>x&&typeof x.i==="string"&&typeof x.k==="string").slice(0,40).map(x=>({i:renamed(x.i),k:x.k,h:x.h==="hold"?"hold":undefined}));
     const u=[...new Set(s.map(x=>x.i).filter(i=>catOf(i)!=="ability"))].sort();
     out.push({id,cat:"community",a:String(it.title||"Community combo").slice(0,80),title:String(it.title||"Community combo").slice(0,80),t:stepsText(s),d:typeof it.d==="number"?it.d:null,dr:"",n:String(it.notes||"").slice(0,1200),s,u,len:s.length,author:uid,video:safeUrl(it.video),t0:it.t||0,
       os:it.os?1:0,air:it.air?1:0});
@@ -1003,7 +1013,7 @@ function myRating(id){ const d=S.uid&&S.ratings.get(S.uid); return d&&d.r&&d.r[i
 
 /* ---------- lab aggregates ---------- */
 function labEntries(){
-  const out=[]; for(const [uid,doc] of S.lab){ for(const it of (doc.items||[])){ if(!it) continue; const id="l."+uid+"."+it.id; out.push(Object.assign({},it,{gid:id,author:uid,status:S.review.lab[id]||"pending"})); } }
+  const out=[]; for(const [uid,doc] of S.lab){ for(const it of (doc.items||[])){ if(!it) continue; const id="l."+uid+"."+it.id; out.push(Object.assign({},it,{item:renamed(it.item),gid:id,author:uid,status:S.review.lab[id]||"pending"})); } }
   return out.sort((a,b)=>(b.t||0)-(a.t||0));
 }
 function measured(item,key,metric){
@@ -1253,8 +1263,8 @@ function jumpNow(){ const id=S.jump; if(!id) return; S.jump=null; const t=docume
 function goTo(hash,id){ S.jump=id||null; if((location.hash||"#finder")===hash) render(); else location.hash=hash; }
 
 function persistFinder(){ store.set("finder",S.finder); }
-const HERO_ROT=["Kitsune","Dragon","Dough","Portal","Leopard","Godhuman","T-Rex","Buddha","Kabucha","Yama","Light","Ice"];
-const HERO_SATS=["Dragon","Dough","Cursed Dual Katana","Leopard","Kabucha","Godhuman","Shark Anchor","Portal","Skull Guitar","T-Rex"];
+const HERO_ROT=["Kitsune","Dragon","Dough","Portal","Tiger","Godhuman","T-Rex","Buddha","Kabucha","Yama","Light","Ice"];
+const HERO_SATS=["Dragon","Dough","Cursed Dual Katana","Tiger","Kabucha","Godhuman","Shark Anchor","Portal","Skull Guitar","T-Rex"];
 const HERO_COL={fruit:"#c3a2ff",sword:"#8cc4ff",gun:"#ffbe5c",style:"#ff8f8f"};
 const reduceMotion=()=>document.documentElement.classList.contains("calm");
 function countUp(el){ const to=+el.dataset.to; if(!isFinite(to)||el.dataset.done) return; el.dataset.done="1"; const suf=el.dataset.suf||"";
@@ -1868,8 +1878,8 @@ function openGuide(id){
             try{ await S.db.doc("ratings/"+S.uid).set({r}); toast("Rating saved"); }catch(e){ toast("Couldn't save rating: "+(e&&e.message||"")); } }},mine?"Update rating":"Submit rating"),
           !can?h("span",{class:"small muted"},h("button",{class:"linkish",type:"button",onclick:()=>window.bcfLogin&&window.bcfLogin()},"Log in")," to rate."):null)),
       h("div",{class:"row"},
-        h("button",{class:"btn primary",onclick:()=>{S.builder.steps=c.s.filter(s=>s.k!=="OR").map(s=>({i:s.i,k:s.k,h:s.h}));
-          for(const i of c.u){const k=catOf(i); if(k in S.builder.loadout) S.builder.loadout[k]=i;} persistBuilder(); dlg.close(); goTo("#builder","builder-start");}},"Open in Builder"),
+        h("button",{class:"btn primary",onclick:()=>{S.builder.steps=c.s.filter(s=>s.k!=="OR").map(s=>({i:nowItem(s.i),k:s.k,h:s.h}));
+          for(const i of c.u){const k=catOf(i); if(k in S.builder.loadout) S.builder.loadout[k]=nowItem(i);} persistBuilder(); dlg.close(); goTo("#builder","builder-start");}},"Open in Builder"),
         h("button",{class:"btn",onclick:()=>{like(c.id);}},ic("heart"),S.profile.likes.includes(c.id)?"Liked":"Like"),
         h("button",{class:"btn",onclick:()=>{saveFav(c.id);}},ic("bookmark"),S.profile.saved.includes(c.id)?"Saved":"Save"),
         h("button",{class:"btn ghost",onclick:()=>{S.hubRef=c.id;dlg.close();goTo("#hub","hub-compose");}},"Discuss in Hub")),

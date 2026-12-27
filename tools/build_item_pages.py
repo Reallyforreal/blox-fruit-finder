@@ -7,7 +7,8 @@ Run from the repository root after combos.json, outdated.json or skins.json chan
 
 It reads combos.json, outdated.json, skins.json and assets/icons.json and writes:
     items/index.html            all items, grouped by type
-    items/<slug>/index.html     one page per fruit, sword, gun and fighting style
+    items/<slug>/index.html     one page per fruit, sword, gun and fighting style,
+                                plus a forwarding page for each renamed or retired item
     sitemap.xml                 every page, for Google and Bing
 
 Their shared styles live in items/items.css (edited by hand).
@@ -141,6 +142,11 @@ class Site:
                 k = json.load(f)
             self.skins, self.forms, self.form_kind = k["skins"], k["forms"], k["kind"]
         self.catalog = d["catalog"]
+        # Old name -> current item. Their addresses forward to the current page.
+        self.retired = d.get("retired", {})
+        self.moved = {**d.get("renamed", {}), **self.retired}
+        # Combos with a fruit that was replaced stay in the data for saved lists only.
+        d["combos"] = [c for c in d["combos"] if not any(i in self.retired for i in c["u"])]
         # Combos written before an item in them was reworked are left out (see outdated.json).
         self.old = collections.Counter()
         self.old_why = collections.defaultdict(collections.Counter)
@@ -399,6 +405,22 @@ class Site:
         return out
 
 
+def forward_page(old, new):
+    """Send visitors and search engines from an old item's address to its replacement."""
+    url = f"{SITE}items/{slug(new)}/"
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{esc(old)} is now {esc(new)} | Blox Combo Finder</title>
+<meta http-equiv="refresh" content="0; url=../{slug(new)}/">
+<link rel="canonical" href="{esc(url)}">
+</head>
+<body><p>{esc(old)} is now {esc(new)}. <a href="../{slug(new)}/">See {esc(new)} combos</a></p></body>
+</html>
+"""
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -410,7 +432,7 @@ def main():
     today = datetime.date.today().isoformat()
     items_dir = os.path.join(ROOT, "items")
     names = [n for c in CATS for n in site.catalog[c]]
-    keep = {slug(n) for n in names}
+    keep = {slug(n) for n in names} | {slug(n) for n in site.moved}
     # Remove pages for items that left the catalog.
     if os.path.isdir(items_dir):
         for d in os.listdir(items_dir):
@@ -421,6 +443,8 @@ def main():
     for n in names:
         _, _, page = site.item_page(n)
         write(os.path.join(items_dir, slug(n), "index.html"), page)
+    for old, new in site.moved.items():
+        write(os.path.join(items_dir, slug(old), "index.html"), forward_page(old, new))
     write(os.path.join(items_dir, "index.html"), site.index_page())
 
     urls = [(SITE, "1.0"), (SITE + "items/", "0.8")] + [(f"{SITE}items/{slug(n)}/", "0.7") for n in names]
