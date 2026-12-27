@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build one search-friendly page per item, an /items/ index and sitemap.xml.
 
-Run from the repository root after combos.json or outdated.json changes:
+Run from the repository root after combos.json, outdated.json or skins.json changes:
 
     python3 tools/build_item_pages.py
 
-It reads combos.json, outdated.json and assets/icons.json and writes:
-    items/index.html            all 113 items, grouped by type
+It reads combos.json, outdated.json, skins.json and assets/icons.json and writes:
+    items/index.html            all items, grouped by type
     items/<slug>/index.html     one page per fruit, sword, gun and fighting style
     sitemap.xml                 every page, for Google and Bing
 
@@ -133,6 +133,13 @@ class Site:
             d = json.load(f)
         with open(os.path.join(ROOT, "assets", "icons.json"), encoding="utf-8") as f:
             self.icons = json.load(f)
+        # Skins (looks only) and forms/mutations (own moves, own page) of each fruit.
+        self.skins, self.forms, self.form_kind = {}, {}, {}
+        path = os.path.join(ROOT, "skins.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                k = json.load(f)
+            self.skins, self.forms, self.form_kind = k["skins"], k["forms"], k["kind"]
         self.catalog = d["catalog"]
         # Combos written before an item in them was reworked are left out (see outdated.json).
         self.old = collections.Counter()
@@ -200,6 +207,8 @@ class Site:
         tags = "".join(f'<span class="claim">{esc(x)}</span>' for x in claims)
         note = f'<p class="note">{esc(short(c["n"], 220))}</p>' if c.get("n") else ""
         by = f" · by {esc(c['by'])}" if c.get("by") else ""
+        if c.get("web"):
+            by += f' · <a href="{esc(c["web"][1])}" rel="noopener">found on {esc(c["web"][0])}</a>'
         d = c.get("d")
         lvl = "x" if d is None else ("e" if d <= 2 else "m" if d <= 3 else "h")
         steps = "".join(self.step(s, up) for s in c["s"])
@@ -210,6 +219,34 @@ class Site:
   {('<div class="claims">' + tags + '</div>') if tags else ''}
   {note}
 </article>"""
+
+    def skin_panel(self, n, up):
+        """Links to other forms of a fruit, then a picture of every skin."""
+        base = next((b for b, fs in self.forms.items() if n in fs), None)
+        links = [base] + [f for f in self.forms[base] if f != n] if base else self.forms.get(n, [])
+        skins = self.skins.get(n, [])
+        out = ""
+        if links:
+            if base:
+                out += (f"<h2>Original fruit</h2><p class=\"muted\">{esc(n)} is a {self.form_kind[n]} of {esc(base)} "
+                        "with its own moves, so its combos are kept separate.</p>")
+            else:
+                out += '<h2>Other forms</h2><p class="muted">These have their own moves and their own combos.</p>'
+            out += '<div class="skins">' + "".join(
+                f'<a class="skin" href="../{slug(x)}/">{self.icon(x, "lg", up)}<span>{esc(x)}</span></a>'
+                for x in links) + "</div>"
+        if len(skins) > 1:
+            out += (f"<h2>{esc(n)} skins</h2><p class=\"muted\">Skins change how {esc(n)} looks, not its moves, "
+                    "so you don't need different combos.</p>")
+            for g in dict.fromkeys(k.get("g", "") for k in skins):
+                if g:
+                    out += f"<h3>{esc(g)} {esc(n)}</h3>"
+                out += '<div class="skins">' + "".join(
+                    f'<div class="skin"><img src="{up}{esc(k["img"])}" alt="{esc((g + " " if g else "") + n + " " + k["n"])} skin" '
+                    f'width="64" height="64" loading="lazy" decoding="async"><span>{esc(k["n"])}</span>'
+                    + ('<b class="nw">New</b>' if k.get("new") else "") + "</div>"
+                    for k in skins if k.get("g", "") == g) + "</div>"
+        return f'<section class="panel skinbox">{out}</section>' if out else ""
 
     def item_page(self, n):
         cat = self.cat[n]
@@ -255,7 +292,7 @@ class Site:
                 if top_open[2]:
                     intro += f" The most common opener is <b>{esc(n)} {esc(top_open[0])}</b>."
         else:
-            intro = f"{esc(n)} is a {kind} in Blox Fruits. No {'up-to-date ' if self.old[n] else ''}combos in the database use it yet."
+            intro = f"{esc(n)} is a {kind} in Blox Fruits. {'No up-to-date combos in the database use it yet.' if self.old[n] else 'Its combos are still being updated. None have been found online yet, so check back soon.'}"
         if self.old_why[n]:
             intro += (f" {esc(self.old_why[n].most_common(1)[0][0])} We hid {self.old[n]:,} older "
                       f"combo{'s' if self.old[n] != 1 else ''} that may not work now.")
@@ -327,8 +364,9 @@ class Site:
   </aside>
   <div class="main-col">
     <h2 class="sec">{'Easiest ' + esc(n) + ' combos' if cards else 'Combos'}</h2>
-    <div class="cards">{cards or '<p class="muted">No combos use ' + esc(n) + ' yet. <a href="' + up + '#builder">Make the first one</a>.</p>'}</div>
+    <div class="cards">{cards or '<p class="muted">Combos for ' + esc(n) + ' are still being updated. None have been found online yet, so check back soon. <a href="' + up + '#builder">Build your own</a>.</p>'}</div>
     {f'<p class="more"><a class="btn primary" href="{up}#item-{s}">See all {n_c:,} {esc(n)} combos</a></p>' if n_c > len(easiest) else ''}
+    {self.skin_panel(n, up)}
     {faq}
   </div>
 </div>
@@ -355,7 +393,7 @@ class Site:
             names = sorted(self.catalog[c], key=lambda n: (-self.count[n], n))
             tiles = "".join(
                 f'<a class="tile c-{c}" href="{slug(n)}/" style="--i:{i % 12}">{self.icon(n, "lg", up)}'
-                f'<b>{esc(n)}</b><small>{self.count[n]:,} combos</small></a>' for i, n in enumerate(names))
+                f'<b>{esc(n)}</b><small>{f"{self.count[n]:,} combos" if self.count[n] else "combos coming soon"}</small></a>' for i, n in enumerate(names))
             out += f'<section class="group" id="{c}"><h2 class="sec">{CAT_MANY[c]}</h2><div class="tiles">{tiles}</div></section>\n'
         out += foot(1)
         return out

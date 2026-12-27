@@ -155,6 +155,27 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .claim{font-size:.72rem;font-weight:600;color:var(--gold);border:1px dashed var(--gold);border-radius:5px;padding:1px 6px}
 .claim.c-old{color:var(--bad);border:1px solid var(--bad)} .claim.c-check{color:var(--warn);border-color:var(--warn)}
 .oldbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+/* skins and forms on an item page, and the "combos on the way" message */
+.skinbox{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:20px 36px}
+.skinbox>div{flex:1 1 260px;min-width:0}.skinbox>.forms{flex:0 1 300px}
+.skinbox .forms .skins{grid-template-columns:repeat(auto-fill,minmax(104px,128px))}
+.skinbox summary{cursor:pointer;font-weight:600;color:var(--accent)}
+.skinbox h3{margin-bottom:2px}
+.skinbox .sub{margin:0 0 12px;color:var(--muted);font-size:.86rem}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.skin{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--sunk);color:var(--ink);cursor:pointer;font:inherit;font-size:.8rem;font-weight:600;line-height:1.2;text-align:center;text-decoration:none;transition:transform .25s,border-color .2s}
+.skin img{width:64px;height:64px;object-fit:contain;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.skin:hover{transform:translateY(-3px);border-color:var(--c)}.skin:hover img{transform:scale(1.1) rotate(-5deg)}
+.skin[aria-pressed="true"]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.skin .nw{position:absolute;top:6px;right:6px;font-size:.6rem;padding:1px 6px;border-radius:999px;background:var(--coral);color:#fff}
+.skin small{font-weight:400;color:var(--muted);font-size:.7rem}
+.skgroup{margin:14px 0 8px;font-weight:600;font-size:.86rem}
+.halo .swap{animation:skinpop .45s cubic-bezier(.2,.8,.2,1),bob 6s ease-in-out .45s infinite}
+@keyframes skinpop{from{transform:scale(.5) rotate(-25deg);opacity:0}}
+.empty.soon{display:flex;gap:16px;align-items:center;text-align:left;margin-bottom:12px;padding:20px}
+.soon .ico{width:54px;height:54px;flex:none}
+@media (max-width:620px){.skins{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.halo .swap{animation:none}}
 
 /* combo cards */
 .cards{display:grid;gap:14px}
@@ -904,7 +925,7 @@ const DIFF_WORD=d=>d==null?"Unrated":d<=1.5?"Very easy":d<=2?"Easy":d<=2.5?"Easy
 const dcls=d=>d==null?"dn":"d"+String(d).replace(".","-");
 
 const S={
-  combos:[],old:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),open:new Map(),trans:new Map(),moveUse:new Map(),
+  skins:{},forms:{},formKind:{},combos:[],old:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),open:new Map(),trans:new Map(),moveUse:new Map(),
   db:null,user:null,uid:null,canEdit:false,dbReady:false,
   profile:{likes:[],dislikes:[],saved:[],follows:[],mine:[]},
   community:new Map(),ratings:new Map(),lab:new Map(),hub:new Map(),review:{lab:{},community:{},hub:{}},
@@ -918,9 +939,10 @@ const keyOf=s=>s.i+" "+s.k;
 
 /* ---------- data ---------- */
 async function loadData(){
-  const [r,ri,ro]=await Promise.all([fetch("combos.json"),fetch("assets/icons.json").catch(()=>null),fetch("outdated.json").catch(()=>null)]); const d=await r.json();
+  const [r,ri,ro,rs]=await Promise.all([fetch("combos.json"),fetch("assets/icons.json").catch(()=>null),fetch("outdated.json").catch(()=>null),fetch("skins.json").catch(()=>null)]); const d=await r.json();
   let od=null; try{ od=ro&&ro.ok?await ro.json():null; }catch(e){}
   try{ S.icons=ri&&ri.ok?await ri.json():{}; }catch(e){ S.icons={}; }
+  try{ const k=rs&&rs.ok?await rs.json():null; if(k){ S.skins=k.skins||{}; S.forms=k.forms||{}; S.formKind=k.kind||{}; } }catch(e){}
   S.catalog=d.catalog;
   for(const c of CATS) for(const n of d.catalog[c]){ S.cat.set(n,c); S.slugs.set(slug(n),n); }
   for(const a of ABILITIES) S.cat.set(a,"ability");
@@ -1159,7 +1181,7 @@ function itemInput(id,cat,val,onchange){
   const btn=h("button",{type:"button",class:"pick","aria-haspopup":"dialog"});
   const paint=v=>{ const c=v?catOf(v):cat; btn.style.setProperty("--c","var(--"+(c==="all"?"accent":c)+")"); btn.classList.toggle("empty",!v);
     btn.replaceChildren(h("span",{class:"pi"},v?icon(v,"ico"):h("span",{class:"plus",text:"+"})),
-      h("span",{class:"pt"},h("span",{class:"pn",text:v||"Any"}),h("span",{class:"ps",text:v?((S.itemCount.get(v)||0)+" combos"):"tap to choose"})),
+      h("span",{class:"pt"},h("span",{class:"pn",text:v||"Any"}),h("span",{class:"ps",text:v?countText(v):"tap to choose"})),
       h("span",{class:"chev"},ic("arrow")));
     btn.setAttribute("aria-label",(cat==="all"?"Item":CAT_LABEL[cat])+": "+(v||"any")+". Change"); };
   paint(val);
@@ -1175,8 +1197,8 @@ function openPicker(cat,current,onpick){
     const grid=h("div",{class:"pk-grid",role:"listbox","aria-label":CAT_LABEL[tab]+" options"});
     if(cat!=="all") grid.append(h("button",{type:"button",class:"pk-item pk-any",role:"option","aria-pressed":!current?"true":"false",style:"--c:var(--"+tab+");--i:0","data-name":"any",onclick:()=>{dlg.close();onpick("");}},
       h("span",{class:"plus",text:"?"}),h("span",{class:"nm",text:"Any "+CAT_LABEL[tab].toLowerCase()}),h("span",{class:"ct",text:"no preference"})));
-    items.forEach((n,i)=>grid.append(h("button",{type:"button",class:"pk-item",role:"option","aria-pressed":n===current?"true":"false",style:"--c:var(--"+tab+");--i:"+Math.min(i+1,40),"data-name":n.toLowerCase(),onclick:()=>{dlg.close();onpick(n);}},
-      top.has(n)?h("span",{class:"hot",text:"#"+(items.indexOf(n)+1)+" pick"}):null,icon(n,"ico"),h("span",{class:"nm",text:n}),h("span",{class:"ct",text:(S.itemCount.get(n)||0)+" combos"}))));
+    items.forEach((n,i)=>grid.append(h("button",{type:"button",class:"pk-item",role:"option","aria-pressed":n===current?"true":"false",style:"--c:var(--"+tab+");--i:"+Math.min(i+1,40),"data-name":findName(n),onclick:()=>{dlg.close();onpick(n);}},
+      top.has(n)?h("span",{class:"hot",text:"#"+(items.indexOf(n)+1)+" pick"}):null,icon(n,"ico"),h("span",{class:"nm",text:n}),h("span",{class:"ct",text:countText(n)}))));
     const none=h("div",{class:"pk-empty",hidden:true},h("b",{text:"nothing here, captain"}),"Try a shorter name.");
     grid.append(none);
     const filter=()=>{ let shown=0; grid.querySelectorAll(".pk-item").forEach(b=>{ const ok=!q||b.dataset.name.includes(q); b.hidden=!ok; if(ok) shown++; }); none.hidden=shown>0; };
@@ -1339,6 +1361,25 @@ function viewFinder(){
     h("div",{class:"view-head",id:"finder-start",style:"scroll-margin-top:130px"},headCopy("pick your poison","Combo","Finder","Your loadout in. Three combos out.")),
     h("div",{id:"finderBody"},finderBody()),spotlight(),quickPicks(),byNumbers(),creators());
 }
+/* Items nobody has published a working combo for yet, such as brand new forms. */
+const ALIAS={"Dragon (North)":"north dragon northern dragon"};
+const findName=n=>n.toLowerCase()+" "+(ALIAS[n]||"");
+const countText=n=>{ const k=S.itemCount.get(n)||0; return k?k+" combo"+(k===1?"":"s"):"combos coming soon"; };
+function soonBox(n,extra){ return h("div",{class:"empty soon"},icon(n,"ico"),h("div",null,h("strong",{text:"No "+n+" combos yet"}),"Combos are still being updated. We searched online and haven't found a working one for "+n+" yet, so check back soon.",extra?h("div",{style:"margin-top:6px"},extra):null)); }
+/* A form or mutation has its own moves; its base fruit is one tap away, and the other way round. */
+function formLinks(n){ const base=Object.keys(S.forms).find(b=>S.forms[b].includes(n)); return base?[base,...S.forms[base].filter(x=>x!==n)]:(S.forms[n]||[]); }
+function skinPanel(n){
+  const all=S.skins[n]||[], links=formLinks(n).filter(x=>S.cat.has(x)); if(all.length<2&&!links.length) return null;
+  const pick=(k,b)=>{ const box=b.closest("section"), im=box.querySelector(".halo .ico"); if(im&&im.tagName==="IMG"){ im.src=k.img; im.classList.remove("swap"); void im.offsetWidth; im.classList.add("swap"); }
+    box.querySelectorAll(".skins button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false")); };
+  const groups=[...new Set(all.map(k=>k.g||""))], first=all.find(k=>k.def);
+  return h("div",{class:"panel skinbox"},
+    links.length?h("div",{class:"forms"},h("h3",{text:S.formKind[n]?"Original fruit":"Other forms"}),h("p",{class:"sub",text:S.formKind[n]?n+" is a "+S.formKind[n]+" of "+links[0]+" with its own moves, so its combos are kept separate.":"These have their own moves and their own combos."}),
+      h("div",{class:"skins"},links.map(x=>h("a",{class:"skin",href:"#item-"+slug(x)},icon(x,"ico"),h("span",{text:x}),h("small",{text:countText(x)}))))):null,
+    all.length>1?h("div",null,h("h3",{text:"Skins"}),h("p",{class:"sub",text:"Tap one to see it. Skins change how "+n+" looks, not its moves, so you don't need different combos."}),
+      h(all.length>12?"details":"div",null,all.length>12?h("summary",{text:"Show all "+all.length+" skins"}):null,groups.map(g=>[g?h("div",{class:"skgroup",text:g+" "+n}):null,h("div",{class:"skins"},all.filter(k=>(k.g||"")===g).map(k=>h("button",{type:"button",class:"skin","aria-pressed":k===first?"true":"false",onclick:e=>pick(k,e.currentTarget)},
+        h("img",{src:k.img,alt:"",loading:"lazy",decoding:"async"}),h("span",{text:k.n}),k.new?h("span",{class:"nw",text:"New"}):null)))]))):null);
+}
 /* How many hidden combos an item has because that item itself was reworked, and why. */
 function oldInfo(n){ const l=S.old.filter(c=>c.u.includes(n)); if(!l.length) return null;
   const cnt=new Map(); for(const c of l) for(const w of c.why) if(w.startsWith(n+" was ")) cnt.set(w,(cnt.get(w)||0)+1);
@@ -1347,7 +1388,8 @@ function oldInfo(n){ const l=S.old.filter(c=>c.u.includes(n)); if(!l.length) ret
 function finderBody(){
   const F=S.finder;
   const upd=(fn)=>{fn();F.page=0;persistFinder();render();};
-  const results=recommend(); const shown=results.slice(0,3*(F.page+1));
+  const soonFor=[F.must,...CATS.map(c=>F.loadout[c])].find(n=>n&&S.cat.has(n)&&!S.itemCount.get(n)&&!S.old.some(c=>c.u.includes(n)));
+  const results=soonFor&&!CATS.some(c=>F.loadout[c]&&F.loadout[c]!==soonFor)?[]:recommend(); const shown=results.slice(0,3*(F.page+1));
   const D=dna();
   const oldFor=!results.length&&!F.old?[F.must,...CATS.map(c=>F.loadout[c])].filter(Boolean).map(oldInfo).find(o=>o&&!o.cur):null;
   /* Filter panel: the 4 everyday filters up top, the rest tucked under "More filters". */
@@ -1385,7 +1427,8 @@ function finderBody(){
   S.moreAnim=false;
   const sig=shown.map(x=>x.c.id).join(",");
   const list=h("div",{class:"cards"+(sig!==S.lastSig?" stagger":"")}); S.lastSig=sig;
-  if(!shown.length) list.append(h("div",{class:"empty"},...(oldFor?[h("strong",{text:"No up-to-date "+oldFor.n+" combos yet"}),oldFor.why+" We hid "+oldFor.c+" combo"+(oldFor.c===1?"":"s")+" written before that. ",h("button",{class:"linkish",type:"button",onclick:()=>upd(()=>F.old=true)},"Show them anyway")]:[h("strong",{text:"Nothing fits that build"}),"Switch Match to “1 swap” or “Any”, or clear a slot."])));
+  if(soonFor) list.append(soonBox(soonFor,shown.length?"Here are combos for the rest of your build.":null));
+  else if(!shown.length) list.append(h("div",{class:"empty"},...(oldFor?[h("strong",{text:"No up-to-date "+oldFor.n+" combos yet"}),oldFor.why+" We hid "+oldFor.c+" combo"+(oldFor.c===1?"":"s")+" written before that. ",h("button",{class:"linkish",type:"button",onclick:()=>upd(()=>F.old=true)},"Show them anyway")]:[h("strong",{text:"Nothing fits that build"}),"Switch Match to “1 swap” or “Any”, or clear a slot."])));
   shown.forEach((x,i)=>list.append(comboCard(x.c,{rank:i+1,why:x.why,i:i%3})));
   const more=h("div",{class:"row",style:"justify-content:center;margin-top:14px"},
     results.length>shown.length?h("button",{class:"btn primary",onclick:()=>{F.page++;persistFinder();render();}},"Show 3 more"):null,
@@ -1462,7 +1505,7 @@ function viewArsenal(){
   const cat=S.arsCat;
   const items=CATS.filter(c=>cat==="all"||c===cat).flatMap(c=>S.catalog[c]).sort((a,b)=>(S.itemCount.get(b)||0)-(S.itemCount.get(a)||0));
   const grid=h("div",{class:"arsenal stagger"},items.map((n,i)=>{ const c=catOf(n);
-    return h("a",{class:"tile",href:"#item-"+slug(n),style:"--c:var(--"+c+");--i:"+Math.min(i,24),"data-name":n.toLowerCase()},h("span",{class:"kind",text:CAT_LABEL[c]}),icon(n,"ico"),h("span",{class:"nm",text:n}),h("span",{class:"ct",text:(S.itemCount.get(n)||0)+" combos"})); }));
+    return h("a",{class:"tile",href:"#item-"+slug(n),style:"--c:var(--"+c+");--i:"+Math.min(i,24),"data-name":findName(n)},h("span",{class:"kind",text:CAT_LABEL[c]}),icon(n,"ico"),h("span",{class:"nm",text:n}),h("span",{class:"ct",text:countText(n)})); }));
   const search=h("input",{id:"ars-q",type:"search",placeholder:"Search fruits, swords, guns, styles",autocomplete:"off",oninput:e=>{ const q=e.target.value.trim().toLowerCase(); grid.querySelectorAll(".tile").forEach(t=>{t.hidden=!!q&&!t.dataset.name.includes(q);}); }});
   const counts=c=>c==="all"?S.cat.size-ABILITIES.length:S.catalog[c].length;
   return h("section",null,
@@ -1481,7 +1524,7 @@ function viewItem(){
   const rated=list.filter(c=>c.d!=null);
   const partners=new Map(); for(const c of list) for(const i of c.u) if(i!==n) partners.set(i,(partners.get(i)||0)+1);
   const topP=[...partners.entries()].sort((a,b)=>b[1]-a[1]);
-  const opens=[...S.open.entries()].filter(([k])=>k.startsWith(n+" ")).reduce((s,[,v])=>s+v,0);
+  const opens=[...S.open.entries()].filter(([k])=>k.slice(0,k.lastIndexOf(" "))===n).reduce((s,[,v])=>s+v,0);
   const keys=MOVES[cat].map(k=>({k,used:S.moveUse.get(n+" "+k)||0,open:S.open.get(n+" "+k)||0})).filter(x=>x.used);
   const sorts={easy:(a,b)=>(a.d??9)-(b.d??9)||a.len-b.len,oneshot:(a,b)=>(b.os||0)-(a.os||0)||(a.d??9)-(b.d??9),short:(a,b)=>a.len-b.len};
   const by=sorts[S.itemSort]||sorts.easy; const sorted=list.slice().sort(by).concat(showOld?old.list.slice().sort(by):[]); const shown=sorted.slice(0,6*S.itemPage);
@@ -1491,10 +1534,11 @@ function viewItem(){
     h("div",{class:"row",style:"margin-bottom:12px"},h("a",{class:"btn small ghost",href:"#arsenal"},"← Arsenal")),
     h("div",{class:"ibanner"},h("div",{class:"halo"},icon(n,"ico xl")),
       h("div",{style:"min-width:0"},h("div",{class:"kind",text:{fruit:"devil fruit",sword:"blade",gun:"firearm",style:"fighting style"}[cat]}),h("h2",{text:n}),
-        h("p",{class:"muted",style:"margin:8px 0 0;max-width:60ch",text:list.length?(n+" shows up in "+list.length+" combos"+(topP.length?", most often next to "+topP.slice(0,3).map(x=>x[0]).join(", ")+".":".")):old?"No up-to-date combos use "+n+" yet.":"No combos in the database use "+n+" yet."}),
+        h("p",{class:"muted",style:"margin:8px 0 0;max-width:60ch",text:list.length?(n+" shows up in "+list.length+" combos"+(topP.length?", most often next to "+topP.slice(0,3).map(x=>x[0]).join(", ")+".":".")):old?"No up-to-date combos use "+n+" yet.":"Combos for "+n+" are still being updated. None have been found online yet."}),
         h("div",{class:"istats"},stat(list.length,"Combos"),stat(opens,"Opens a combo"),stat(list.filter(c=>c.os).length,"One-shot claims"),stat(avg!=null?DIFF_WORD(Math.round(avg*2)/2):"—","Typical difficulty")),
         h("div",{class:"row"},h("button",{class:"btn primary",onclick:()=>{const F=S.finder; F.loadout={fruit:"",sword:"",gun:"",style:""}; F.loadout[cat]=n; F.must=n; F.page=0; persistFinder(); goTo("#finder","finder-results");}},"Find combos with "+n),
           h("button",{class:"btn",onclick:()=>{S.builder.loadout[cat]=n;persistBuilder();goTo("#builder","builder-start");}},ic("wrench"),"Build with it")))),
+    skinPanel(n),
     h("div",{class:"console"},
       h("div",{class:"stack"},
         keys.length?h("div",{class:"panel"},h("h3",{text:"Most-used moves"}),keys.map(x=>h("div",{class:"keyrow",title:x.used+" combos use it"+(x.open?", "+x.open+" open with it":"")},h("span",{class:"kc",text:x.k}),h("span",{class:"kbar"},h("b",{style:"width:"+Math.round(100*x.used/Math.max(...keys.map(y=>y.used)))+"%"})),h("span",{class:"kcount",text:x.used})))):null,
@@ -1503,6 +1547,7 @@ function viewItem(){
         h("div",{class:"row",style:"justify-content:space-between;margin-bottom:12px"},h("h3",{text:"Top combos"}),seg("item-sort",[["easy","Easiest"],["oneshot","One-shot"],["short","Shortest"]],S.itemSort,v=>{S.itemSort=v;S.itemPage=1;render();})),
         old?h("div",{class:"notice oldbar"},h("span",null,h("b",{text:old.why+" "}),old.c+" older combo"+(old.c===1?" is ":"s are ")+(showOld?"shown last, with a red label.":"hidden because "+(old.c===1?"it may":"they may")+" not work now.")),
           h("button",{class:"btn small",type:"button",onclick:()=>{S.showOld=showOld?null:n;if(!showOld)S.itemPage=Math.max(S.itemPage,Math.floor(list.length/6)+1);render();}},showOld?"Hide them":"Show them")):null,
+        !shown.length&&!old?soonBox(n):null,
         h("div",{class:"cards stagger"},shown.map((c,i)=>comboCard(c,{i:i%6}))),
         sorted.length>shown.length?h("div",{class:"row",style:"justify-content:center;margin-top:14px"},h("button",{class:"btn primary",onclick:()=>{S.itemPage++;render();}},"Show more")):null)));
 }
@@ -1810,8 +1855,8 @@ function openGuide(id){
       h("div",null,h("span",{class:"label",text:"Tutorials & source"}),h("div",{class:"row"},
         c.video?h("a",{class:"btn primary small",href:c.video,target:"_blank",rel:"noopener noreferrer"},"Author's video"):null,
         h("a",{class:"btn small",href:"https://www.youtube.com/results?search_query="+q,target:"_blank",rel:"noopener noreferrer"},"Search YouTube tutorials"),
-        c.cat!=="community"?h("a",{class:"btn small",href:wiki,target:"_blank",rel:"noopener noreferrer"},"Wiki combo page"):null),
-        h("p",{class:"small muted",style:"margin:6px 0 0",text:"No video of this exact one? These close variants share most of the same inputs, so a tutorial for one gets you most of the way."})),
+        c.web?h("a",{class:"btn small",href:safeUrl(c.web[1]),target:"_blank",rel:"noopener noreferrer"},"Source: "+c.web[0]):c.cat!=="community"?h("a",{class:"btn small",href:wiki,target:"_blank",rel:"noopener noreferrer"},"Wiki combo page"):null),
+        h("p",{class:"small muted",style:"margin:6px 0 0",text:c.video?"These close variants share most of the same inputs.":"No video of this exact one? These close variants share most of the same inputs, so a tutorial for one gets you most of the way."})),
       sim.length?h("div",{class:"stack"},sim.map(x=>{ const A=new Set(c.s.map(keyOf)),B=new Set(x.c.s.map(keyOf)); const add=[...B].filter(k=>!A.has(k)&&!k.startsWith("— ")).slice(0,4), drop=[...A].filter(k=>!B.has(k)&&!k.startsWith("— ")).slice(0,4);
         return h("div",{class:"row",style:"justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"},h("div",{style:"flex:1;min-width:0"},h("div",{style:"font-weight:600",text:title(x.c)+" · "+Math.round(x.j*100)+"% shared"}),
           h("div",{class:"small muted",text:(add.length?"Adds "+add.join(", "):"")+(add.length&&drop.length?" · ":"")+(drop.length?"Skips "+drop.join(", "):"")})),h("button",{class:"btn small",onclick:()=>openGuide(x.c.id)},"Open")); })):null,
