@@ -172,6 +172,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .skgroup{margin:14px 0 8px;font-weight:600;font-size:.86rem}
 .halo .swap{animation:skinpop .45s cubic-bezier(.2,.8,.2,1),bob 6s ease-in-out .45s infinite}
 @keyframes skinpop{from{transform:scale(.5) rotate(-25deg);opacity:0}}
+.empty.fitnote{padding:16px 20px}.resthead{margin:14px 0 0;font-size:1.05rem}
 .empty.soon{display:flex;gap:16px;align-items:center;text-align:left;margin-bottom:12px;padding:20px}
 .soon .ico{width:54px;height:54px;flex:none}
 @media (max-width:620px){.skins{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -1038,9 +1039,12 @@ function dna(){
     items,cats,top:[...items.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6)};
 }
 
-/* ---------- recommendation engine ---------- */
+/* ---------- recommendation engine ----------
+   main: combos that fit the build and use the chosen fruit (or, with no fruit chosen, any chosen item)
+   near: when main is empty, the closest combos that would fit after a swap or more
+   rest: combos that fit the build but leave the chosen fruit out */
 function recommend(){
-  const F=S.finder, lo=F.loadout, D=F.dna!=="off"?dna():null, flip=F.dna==="flip";
+  const F=S.finder, lo=F.loadout, lead=lo.fruit, chosen=Object.values(lo).some(Boolean), D=F.dna!=="off"?dna():null, flip=F.dna==="flip";
   const disliked=new Set(S.profile.dislikes);
   const pool=F.old?allCombos().concat(S.old):allCombos(), scored=[];
   for(const c of pool){
@@ -1051,13 +1055,14 @@ function recommend(){
     let have=0,miss=0,need=0; const missing=[];
     for(const i of c.u){ const k=catOf(i); if(!(k in lo)) continue; need++;
       if(!lo[k]||lo[k]===i) have++; else {miss++;missing.push(i);} }
-    if(F.mode==="strict"&&miss>0) continue;
-    if(F.mode==="close"&&miss>1) continue;
+    const fits=F.mode==="strict"?miss===0:F.mode==="close"?miss<=1:true;
     const fit=need?have/need:0.5;
     const picked=c.u.filter(i=>lo[catOf(i)]===i).length;
-    let sc=30*fit+6*picked, why=[];
+    const wanted=lead?c.u.includes(lead):!chosen||picked>0||F.mode==="explore";
+    if(!wanted&&(!fits||(!picked&&F.mode!=="explore"))) continue;
+    let sc=30*fit+14*picked, why=[];
     if(picked) why.push("Uses your "+c.u.filter(i=>lo[catOf(i)]===i).join(" + "));
-    if(miss) why.push("Needs "+missing.join(", "));
+    if(miss) why.push("Swap "+missing.map(i=>lo[catOf(i)]+" for "+i).join(", "));
     // difficulty
     let tgt=F.target; if(D&&!flip&&F.dna==="on") tgt=(F.target*2+D.diff)/3; if(flip&&D) tgt=Math.max(1,Math.min(5,6-D.diff));
     if(c.d!=null){ const gap=Math.abs(c.d-tgt); sc+=18*(1-gap/4); if(gap<=0.5) why.push("On your difficulty"); } else sc+=6;
@@ -1082,14 +1087,16 @@ function recommend(){
     // community
     const g=S.agg.get(c.id); if(g){ sc+=(g.be-3)*5+(g.br-3)*3; why.push("★ "+g.ae.toFixed(1)+" from "+g.n+" player"+(g.n>1?"s":"")); }
     if(c.cat==="community") why.push("Player-made");
-    scored.push({c,sc,why});
+    scored.push({c,sc,why,miss,fits,wanted});
   }
   scored.sort((a,b)=>b.sc-a.sc);
   // light diversity: avoid near-identical item sets in a row
-  const out=[],seen=new Map();
-  for(const x of scored){ const sig=x.c.u.join("|"); const k=seen.get(sig)||0; x.sc-=k*6; seen.set(sig,k+1); out.push(x);}
-  out.sort((a,b)=>b.sc-a.sc);
-  return out;
+  const seen=new Map();
+  for(const x of scored){ const sig=x.c.u.join("|"); const k=seen.get(sig)||0; x.sc-=k*6; seen.set(sig,k+1); }
+  scored.sort((a,b)=>b.sc-a.sc);
+  const main=scored.filter(x=>x.wanted&&x.fits);
+  const near=main.length?[]:scored.filter(x=>x.wanted).sort((a,b)=>a.miss-b.miss||b.sc-a.sc).slice(0,3);
+  return {main,near,rest:scored.filter(x=>!x.wanted)};
 }
 
 /* ---------- validator ---------- */
@@ -1399,9 +1406,11 @@ function finderBody(){
   const F=S.finder;
   const upd=(fn)=>{fn();F.page=0;persistFinder();render();};
   const soonFor=[F.must,...CATS.map(c=>F.loadout[c])].find(n=>n&&S.cat.has(n)&&!S.itemCount.get(n)&&!S.old.some(c=>c.u.includes(n)));
-  const results=soonFor&&!CATS.some(c=>F.loadout[c]&&F.loadout[c]!==soonFor)?[]:recommend(); const shown=results.slice(0,3*(F.page+1));
+  const results=soonFor&&!CATS.some(c=>F.loadout[c]&&F.loadout[c]!==soonFor)?{main:[],near:[],rest:[]}:recommend();
+  const lead=F.loadout.fruit, top=results.main.length?results.main:results.near, ranked=[...top,...results.rest];
+  const shown=ranked.slice(0,3*(F.page+1)+results.near.length);
   const D=dna();
-  const oldFor=!results.length&&!F.old?[F.must,...CATS.map(c=>F.loadout[c])].filter(Boolean).map(oldInfo).find(o=>o&&!o.cur):null;
+  const oldFor=!top.length&&!F.old?[F.must,...CATS.map(c=>F.loadout[c])].filter(Boolean).map(oldInfo).find(o=>o&&!o.cur):null;
   /* Filter panel: the 4 everyday filters up top, the rest tucked under "More filters". */
   const FI={damage:"M13 2 4 14h7l-1 8 9-12h-7z",safe:"M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z M9 12l2 2 4-4",short:"M12 7v5l3 2 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",air:"M5 15l7-7 7 7 M5 20l7-7 7 7",ground:"M3 20h18 M6 16l3-5 3 3 4-7 3 9",aw:"M12 3l2.4 5.6L20 9.3l-4.3 4 1.2 6L12 16.4 7.1 19.3l1.2-6L4 9.3l5.6-.7z",hb:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 12h.01",dna:"M7 3c0 6 10 6 10 12s-10 6-10 6 M17 3c0 6-10 6-10 12s10 6 10 6 M8 7h8 M8 17h8",sliders:"M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4",chev:"M6 9l6 6 6-6",reset:"M4 12a8 8 0 1 0 2.3-5.7 M4 4v4h4"};
   const fi=n=>{ const NS="http://www.w3.org/2000/svg", sv=document.createElementNS(NS,"svg"); sv.setAttribute("viewBox","0 0 24 24"); sv.setAttribute("class","svgi"); sv.setAttribute("aria-hidden","true"); const p=document.createElementNS(NS,"path"); p.setAttribute("d",FI[n]); sv.append(p); return sv; };
@@ -1438,14 +1447,19 @@ function finderBody(){
   const sig=shown.map(x=>x.c.id).join(",");
   const list=h("div",{class:"cards"+(sig!==S.lastSig?" stagger":"")}); S.lastSig=sig;
   if(soonFor) list.append(soonBox(soonFor,shown.length?"Here are combos for the rest of your build.":null));
-  else if(!shown.length) list.append(h("div",{class:"empty"},...(oldFor?[h("strong",{text:"No up-to-date "+oldFor.n+" combos yet"}),oldFor.why+" We hid "+oldFor.c+" combo"+(oldFor.c===1?"":"s")+" written before that. ",h("button",{class:"linkish",type:"button",onclick:()=>upd(()=>F.old=true)},"Show them anyway")]:[h("strong",{text:"Nothing fits that build"}),"Switch Match to “1 swap” or “Any”, or clear a slot."])));
-  shown.forEach((x,i)=>list.append(comboCard(x.c,{rank:i+1,why:x.why,i:i%3})));
+  else if(results.near.length) list.append(h("div",{class:"empty fitnote"},h("strong",{text:"No "+(lead?lead+" ":"")+"combo fits "+(F.mode==="strict"?"this exact build":"this build with 1 swap")+" yet"}),"These are the closest. Each one says what to swap."));
+  else if(!top.length) list.append(h("div",{class:"empty"},...(oldFor?[h("strong",{text:"No up-to-date "+oldFor.n+" combos yet"}),oldFor.why+" We hid "+oldFor.c+" combo"+(oldFor.c===1?"":"s")+" written before that. ",h("button",{class:"linkish",type:"button",onclick:()=>upd(()=>F.old=true)},"Show them anyway")]:shown.length?[h("strong",{text:"No "+lead+" combos pass your filters"}),"Turn off a filter to see them."]:[h("strong",{text:"Nothing fits that build"}),"Switch Match to “1 swap” or “Any”, or clear a slot."])));
+  shown.forEach((x,i)=>{
+    if(lead&&!soonFor&&i===top.length) list.append(h("h3",{class:"resthead",text:"Without "+lead+": other combos for your build"}));
+    list.append(comboCard(x.c,{rank:i+1,why:x.why,i:i%3})); });
+  const num=n=>n.toLocaleString(), fit=results.main.length, rest=results.rest.length;
+  const countLine=lead?num(fit)+(fit===1?" combo":" combos")+" with "+lead+(rest?" · "+num(rest)+" without":""):num(fit)+(fit===1?" combo matches":" combos match");
   const more=h("div",{class:"row",style:"justify-content:center;margin-top:14px"},
-    results.length>shown.length?h("button",{class:"btn primary",onclick:()=>{F.page++;persistFinder();render();}},"Show 3 more"):null,
+    ranked.length>shown.length?h("button",{class:"btn primary",onclick:()=>{F.page++;persistFinder();render();}},"Show 3 more"):null,
     F.page>0?h("button",{class:"btn ghost",onclick:()=>{F.page=0;persistFinder();S.jump="finder-results";render();}},"Back to top 3"):null);
   const mustBar=F.must?h("div",{class:"mustbar"},icon(F.must,"ico sm"),h("span",null,"Only combos with ",h("b",{text:F.must})),
     h("button",{class:"btn small ghost",type:"button",title:"Show every combo again",onclick:()=>upd(()=>F.must="")},"✕ Show all")):null;
-  return h("div",{class:"console"},controls,h("div",{id:"finder-results"},mustBar,h("div",{class:"small muted",style:"margin-bottom:10px;text-align:right",text:results.length.toLocaleString()+" combos match"}),list,more));
+  return h("div",{class:"console"},controls,h("div",{id:"finder-results"},mustBar,h("div",{class:"small muted",style:"margin-bottom:10px;text-align:right",text:countLine}),list,more));
 }
 
 /* ----- discovery blocks under the Finder ----- */
