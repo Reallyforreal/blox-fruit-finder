@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build one search-friendly page per item, an /items/ index and sitemap.xml.
 
-Run from the repository root after combos.json changes:
+Run from the repository root after combos.json or outdated.json changes:
 
     python3 tools/build_item_pages.py
 
-It reads combos.json and assets/icons.json and writes:
+It reads combos.json, outdated.json and assets/icons.json and writes:
     items/index.html            all 113 items, grouped by type
     items/<slug>/index.html     one page per fruit, sword, gun and fighting style
     sitemap.xml                 every page, for Google and Bing
@@ -134,7 +134,23 @@ class Site:
         with open(os.path.join(ROOT, "assets", "icons.json"), encoding="utf-8") as f:
             self.icons = json.load(f)
         self.catalog = d["catalog"]
-        self.combos = d["combos"]
+        # Combos written before an item in them was reworked are left out (see outdated.json).
+        self.old = collections.Counter()
+        self.old_why = collections.defaultdict(collections.Counter)
+        old = {}
+        path = os.path.join(ROOT, "outdated.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                o = json.load(f)
+            old = {k: [o["reasons"][i] for i in v] for k, v in o["old"].items()}
+        for c in d["combos"]:
+            if c["id"] in old:
+                self.old.update(c["u"])
+                for w in old[c["id"]]:
+                    for i in c["u"]:
+                        if w.startswith(i + " was "):
+                            self.old_why[i][w] += 1
+        self.combos = [c for c in d["combos"] if c["id"] not in old]
         self.cat = {n: c for c in CATS for n in self.catalog[c]}
         self.count = collections.Counter(i for c in self.combos for i in c["u"])
         self.move_use = collections.Counter()
@@ -239,7 +255,10 @@ class Site:
                 if top_open[2]:
                     intro += f" The most common opener is <b>{esc(n)} {esc(top_open[0])}</b>."
         else:
-            intro = f"{esc(n)} is a {kind} in Blox Fruits. No combos in the database use it yet."
+            intro = f"{esc(n)} is a {kind} in Blox Fruits. No {'up-to-date ' if self.old[n] else ''}combos in the database use it yet."
+        if self.old_why[n]:
+            intro += (f" {esc(self.old_why[n].most_common(1)[0][0])} We hid {self.old[n]:,} older "
+                      f"combo{'s' if self.old[n] != 1 else ''} that may not work now.")
 
         stats = [
             (n_c, "Combos"),
