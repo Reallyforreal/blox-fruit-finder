@@ -1,0 +1,512 @@
+{
+ "about": "Skins only change how a fruit looks. Forms have their own moves, so they are separate items. Source: Blox Fruits Wiki.",
+ "updated": "2026-12-27",
+ "forms": {
+  "Dragon": [
+   "Dragon (North)"
+  ],
+  "Tiger": [
+   "Werewolf"
+  ],
+  "Kitsune": [
+   "Empyrean"
+  ],
+  "Yeti": [
+   "Fiend"
+  ],
+  "Gas": [
+   "Hellfire"
+  ]
+ },
+ "kind": {
+  "Dragon (North)": "form",
+  "Werewolf": "mutation",
+  "Empyrean": "mutation",
+  "Fiend": "mutation",
+  "Hellfire": "mutation"
+ },
+ "skins": {
+  "Blade": [
+   {
+    "n": "Original",
+    "img": "assets/skins/blade-blade.webp",
+    "def": 1
+   },
+   {
+    "n": "Lime",
+    "img": "assets/skins/blade-lime.webp",
+    "c": 1
+   }
+  ],
+  "Bomb": [
+   {
+    "n": "Original",
+    "img": "assets/skins/bomb-bomb.webp",
+    "def": 1
+   },
+   {
+    "n": "Nuclear",
+    "img": "assets/skins/bomb-nuclear.webp",
+    "c": 1
+   },
+   {
+    "n": "Thermite",
+    "img": "assets/skins/bomb-thermite.webp",
+    "c": 1
+   },
+   {
+    "n": "Azura",
+    "img": "assets/skins/bomb-azura.webp",
+    "c": 1
+   },
+   {
+    "n": "Celebration",
+    "img": "assets/skins/bomb-celebration.webp",
+    "c": 1
+   }
+  ],
+  "Dark": [
+   {
+    "n": "Original",
+    "img": "assets/skins/dark-dark.webp",
+    "def": 1
+   },
+   {
+    "n": "Sundown",
+    "img": "assets/skins/dark-sundown.webp",
+    "c": 1,
+    "new": 1
+   }
+  ],
+  "Diamond": [
+   {
+    "n": "Original",
+    "img": "assets/skins/diamond-diamond.webp",
+    "def": 1
+   },
+   {
+    "n": "Emerald",
+    "img": "assets/skins/diamond-emerald.webp",
+    "c": 1
+   },
+   {
+    "n": "Rose Quartz",
+    "img": "assets/skins/diamond-rose-quartz.webp",
+    "c": 1
+   },
+   {
+    "n": "Topaz",
+    "img": "assets/skins/diamond-topaz.webp",
+    "c": 1
+   },
+   {
+    "n": "Ruby",
+    "img": "assets/skins/diamond-ruby.webp",
+    "c": 1
+   }
+  ],
+  "Dragon": [
+   {
+    "n": "Green",
+    "img": "assets/skins/dragon-east-green.webp",
+    "g": "East",
+    "def": 1
+   },
+   {
+    "n": "Orange",
+    "img": "assets/skins/dragon-east-orange.webp",
+    "g": "East"
+   },
+   {
+    "n": "Yellow",
+    "img": "assets/skins/dragon-east-yellow.webp",
+    "g": "East"
+   },
+   {
+    "n": "Blue",
+    "img": "assets/skins/dragon-east-blue.webp",
+    "g": "East"
+   },
+   {
+    "n": "Red",
+    "img": "assets/skins/dragon-east-red.webp",
+    "g": "East"
+   },
+   {
+    "n": "Purple",
+    "img": "assets/skins/dragon-east-purple.webp",
+    "g": "East"
+   },
+   {
+    "n": "Black",
+    "img": "assets/skins/dragon-east-black.webp",
+    "g": "East"
+   },
+   {
+    "n": "Emerald",
+    "img": "assets/skins/dragon-east-emerald.webp",
+    "g": "East"
+   },
+   {
+    "n": "Frostbite",
+    "img": "assets/skins/dragon-east-frostbite.webp",
+    "g": "East"
+   },
+   {
+    "n": "Ember",
+    "img": "assets/skins/dragon-east-ember.webp",
+    "g": "East",
+    "c": 1
+   },
+   {
+    "n": "Eclipse",
+    "img": "assets/skins/dragon-east-eclipse.webp",
+    "g": "East",
+    "c": 1
+   },
+   {
+    "n": "Blood Moon",
+    "img": "assets/skins/dragon-east-blood-moon.webp",
+    "g": "East",
+    "c": 1
+   },
+   {
+    "n": "Phoenix Sky",
+    "img": "assets/skins/dragon-east-phoenix-sky.webp",
+    "g": "East",
+    "c": 1
+   },
+   {
+    "n": "Violet Night",
+    "img": "assets/skins/dragon-east-violet-night.webp",
+    "g": "East",
+    "c": 1
+   },
+   {
+    "n": "Green",
+    "img": "assets/skins/dragon-west-green.webp",
+    "g": "West",
+    "def": 1
+   },
+   {
+    "n": "Orange",
+    "img": "assets/skins/dragon-west-orange.webp",
+    "g": "West"
+   },
+   {
+    "n": "Yellow",
+    "img": "assets/skins/dragon-west-yellow.webp",
+    "g": "West"
+   },
+   {
+    "n": "Blue",
+    "img": "assets/skins/dragon-west-blue.webp",
+    "g": "West"
+   },
+   {
+    "n": "Red",
+    "img": "assets/skins/dragon-west-red.webp",
+    "g": "West"
+   },
+   {
+    "n": "Purple",
+    "img": "assets/skins/dragon-west-purple.webp",
+    "g": "West"
+   },
+   {
+    "n": "Black",
+    "img": "assets/skins/dragon-west-black.webp",
+    "g": "West"
+   },
+   {
+    "n": "Emerald",
+    "img": "assets/skins/dragon-west-emerald.webp",
+    "g": "West"
+   },
+   {
+    "n": "Frostbite",
+    "img": "assets/skins/dragon-west-frostbite.webp",
+    "g": "West"
+   },
+   {
+    "n": "Ember",
+    "img": "assets/skins/dragon-west-ember.webp",
+    "g": "West",
+    "c": 1
+   },
+   {
+    "n": "Eclipse",
+    "img": "assets/skins/dragon-west-eclipse.webp",
+    "g": "West",
+    "c": 1
+   },
+   {
+    "n": "Blood Moon",
+    "img": "assets/skins/dragon-west-blood-moon.webp",
+    "g": "West",
+    "c": 1
+   },
+   {
+    "n": "Phoenix Sky",
+    "img": "assets/skins/dragon-west-phoenix-sky.webp",
+    "g": "West",
+    "c": 1
+   },
+   {
+    "n": "Violet Night",
+    "img": "assets/skins/dragon-west-violet-night.webp",
+    "g": "West",
+    "c": 1
+   }
+  ],
+  "Dragon (North)": [
+   {
+    "n": "Original",
+    "img": "assets/skins/dragon-north-green.webp",
+    "def": 1
+   },
+   {
+    "n": "Frostbound",
+    "img": "assets/skins/dragon-north-frostbound.webp",
+    "c": 1,
+    "new": 1
+   }
+  ],
+  "Eagle": [
+   {
+    "n": "Original",
+    "img": "assets/skins/eagle-eagle.webp",
+    "def": 1
+   },
+   {
+    "n": "Glacier",
+    "img": "assets/skins/eagle-glacier.webp",
+    "c": 1
+   },
+   {
+    "n": "Requiem",
+    "img": "assets/skins/eagle-requiem.webp",
+    "c": 1
+   },
+   {
+    "n": "Matrix",
+    "img": "assets/skins/eagle-matrix.webp",
+    "c": 1
+   },
+   {
+    "n": "Velvet",
+    "img": "assets/skins/eagle-velvet.webp"
+   },
+   {
+    "n": "Falcon",
+    "img": "assets/skins/eagle-falcon.webp"
+   },
+   {
+    "n": "Golden Moss",
+    "img": "assets/skins/eagle-golden-moss.webp"
+   },
+   {
+    "n": "Blue Sky",
+    "img": "assets/skins/eagle-blue-sky.webp"
+   },
+   {
+    "n": "Orange Creamsicle",
+    "img": "assets/skins/eagle-orange-creamsicle.webp"
+   },
+   {
+    "n": "Parrot",
+    "img": "assets/skins/eagle-parrot.webp",
+    "c": 1
+   }
+  ],
+  "Empyrean": [
+   {
+    "n": "Crimson",
+    "img": "assets/skins/empyrean-crimson.webp",
+    "def": 1
+   },
+   {
+    "n": "Galaxy",
+    "img": "assets/skins/empyrean-galaxy.webp",
+    "c": 1
+   }
+  ],
+  "Fiend": [
+   {
+    "n": "Red",
+    "img": "assets/skins/fiend-red.webp",
+    "def": 1
+   },
+   {
+    "n": "Runic",
+    "img": "assets/skins/fiend-runic.webp",
+    "c": 1
+   }
+  ],
+  "Ghost": [
+   {
+    "n": "Original",
+    "img": "assets/skins/ghost-ghost.webp",
+    "def": 1
+   },
+   {
+    "n": "Scarlet",
+    "img": "assets/skins/ghost-scarlet.webp",
+    "c": 1
+   }
+  ],
+  "Gravity": [
+   {
+    "n": "Original",
+    "img": "assets/skins/gravity-gravity.webp",
+    "def": 1
+   },
+   {
+    "n": "Starlight",
+    "img": "assets/skins/gravity-starlight.webp",
+    "c": 1
+   }
+  ],
+  "Ice": [
+   {
+    "n": "Original",
+    "img": "assets/skins/ice-ice.webp",
+    "def": 1
+   },
+   {
+    "n": "Moonstone",
+    "img": "assets/skins/ice-moonstone.webp",
+    "c": 1,
+    "new": 1
+   }
+  ],
+  "Lightning": [
+   {
+    "n": "Blue",
+    "img": "assets/skins/lightning-blue.webp",
+    "def": 1
+   },
+   {
+    "n": "Purple",
+    "img": "assets/skins/lightning-purple.webp",
+    "c": 1
+   },
+   {
+    "n": "Yellow",
+    "img": "assets/skins/lightning-yellow.webp",
+    "c": 1
+   },
+   {
+    "n": "Green",
+    "img": "assets/skins/lightning-green.webp",
+    "c": 1
+   },
+   {
+    "n": "Red",
+    "img": "assets/skins/lightning-red.webp",
+    "c": 1
+   }
+  ],
+  "Magnet": [
+   {
+    "n": "Original",
+    "img": "assets/skins/magnet-magnet.webp",
+    "def": 1
+   },
+   {
+    "n": "Arcsteel",
+    "img": "assets/skins/magnet-arcsteel.webp",
+    "c": 1
+   }
+  ],
+  "Pain": [
+   {
+    "n": "Agony",
+    "img": "assets/skins/pain-agony.webp",
+    "def": 1
+   },
+   {
+    "n": "Sadness",
+    "img": "assets/skins/pain-sadness.webp",
+    "c": 1
+   },
+   {
+    "n": "Torment",
+    "img": "assets/skins/pain-torment.webp",
+    "c": 1
+   },
+   {
+    "n": "Frustration",
+    "img": "assets/skins/pain-frustration.webp",
+    "c": 1
+   },
+   {
+    "n": "Celestial",
+    "img": "assets/skins/pain-celestial.webp",
+    "c": 1
+   },
+   {
+    "n": "Super Spirit",
+    "img": "assets/skins/pain-super-spirit.webp",
+    "c": 1
+   }
+  ],
+  "Portal": [
+   {
+    "n": "Blue",
+    "img": "assets/skins/portal-blue.webp",
+    "def": 1
+   },
+   {
+    "n": "Divine",
+    "img": "assets/skins/portal-divine.webp",
+    "c": 1
+   },
+   {
+    "n": "Daydream",
+    "img": "assets/skins/portal-daydream.webp",
+    "c": 1,
+    "new": 1
+   }
+  ],
+  "Rocket": [
+   {
+    "n": "Original",
+    "img": "assets/skins/rocket-rocket.webp",
+    "def": 1
+   },
+   {
+    "n": "Bluesteel",
+    "img": "assets/skins/rocket-bluesteel.webp",
+    "c": 1,
+    "new": 1
+   }
+  ],
+  "Tiger": [
+   {
+    "n": "Original",
+    "img": "assets/skins/tiger-tiger.webp",
+    "def": 1
+   },
+   {
+    "n": "Snow Leopard",
+    "img": "assets/skins/tiger-snow-leopard.webp",
+    "c": 1,
+    "new": 1
+   }
+  ],
+  "Venom": [
+   {
+    "n": "Original",
+    "img": "assets/skins/venom-venom.webp",
+    "def": 1
+   },
+   {
+    "n": "Ravenous",
+    "img": "assets/skins/venom-ravenous.webp",
+    "c": 1,
+    "new": 1
+   }
+  ]
+ }
+}
