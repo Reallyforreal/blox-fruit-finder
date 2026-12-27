@@ -155,6 +155,22 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .claim{font-size:.72rem;font-weight:600;color:var(--gold);border:1px dashed var(--gold);border-radius:5px;padding:1px 6px}
 .claim.c-old{color:var(--bad);border:1px solid var(--bad)} .claim.c-check{color:var(--warn);border-color:var(--warn)}
 .oldbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+/* what the latest game update added, on the Finder and in the Arsenal */
+.newbox{margin:22px 0 26px}
+.newbox .nh{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:12px}
+.newbox .nh h2{font-size:1.5rem}.newbox .nh h2 em{font-style:normal;font-family:var(--blocky);font-weight:400;color:var(--coral)}.newbox .nh p{margin:0;color:var(--muted);font-size:.88rem}
+.newrow{display:grid;grid-auto-flow:column dense;grid-auto-columns:minmax(122px,1fr);grid-template-rows:auto auto;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.ncard{grid-row:1;position:relative;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:5px;padding:30px 8px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;text-align:center;line-height:1.2;transition:transform .25s,border-color .2s}
+.ncard.sk{grid-row:2}
+.ncard img{width:78px;height:78px;object-fit:contain;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.ncard b{font-size:.88rem}.ncard small{font-size:.72rem;color:var(--muted)}
+.ncard:hover{transform:translateY(-4px);border-color:var(--fruit)}.ncard:hover img{transform:scale(1.12) rotate(-6deg)}
+.utag{font-size:.64rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--coral);color:#fff;white-space:nowrap}
+:root[data-theme="dark"] .utag,:root[data-theme="dark"] .skin .nw{color:#2a0b04}
+.utag.rwk{background:var(--accent);color:var(--accent-ink)!important}.utag.sk{background:var(--fruit)}
+.ncard .utag{position:absolute;top:9px;left:50%;transform:translateX(-50%)}
+.tile .utag{position:absolute;top:8px;right:8px;z-index:1}
+.upnote{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap;margin-bottom:20px;padding:12px 16px;font-size:.92rem}.upnote span:nth-child(2){flex:1 1 260px}
 /* skins and forms on an item page, and the "combos on the way" message */
 .skinbox{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:20px 36px}
 .skinbox>div{flex:1 1 260px;min-width:0}.skinbox>.forms{flex:0 1 300px}
@@ -926,7 +942,7 @@ const DIFF_WORD=d=>d==null?"Unrated":d<=1.5?"Very easy":d<=2?"Easy":d<=2.5?"Easy
 const dcls=d=>d==null?"dn":"d"+String(d).replace(".","-");
 
 const S={
-  skins:{},forms:{},formKind:{},combos:[],old:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),goneCat:new Map(),renamed:{},retired:{},open:new Map(),trans:new Map(),moveUse:new Map(),
+  update:null,pickSkin:null,skins:{},forms:{},formKind:{},combos:[],old:[],byId:new Map(),icons:{},slugs:new Map(),itemCount:new Map(),authors:0,lastKey:null,lastSig:"",prevSteps:0,arsCat:"all",itemSort:"easy",itemPage:1,catalog:null,cat:new Map(),goneCat:new Map(),renamed:{},retired:{},open:new Map(),trans:new Map(),moveUse:new Map(),
   db:null,user:null,uid:null,canEdit:false,dbReady:false,
   profile:{likes:[],dislikes:[],saved:[],follows:[],mine:[]},
   community:new Map(),ratings:new Map(),lab:new Map(),hub:new Map(),review:{lab:{},community:{},hub:{}},
@@ -946,7 +962,7 @@ async function loadData(){
   const [r,ri,ro,rs]=await Promise.all([fetch("combos.json"),fetch("assets/icons.json").catch(()=>null),fetch("outdated.json").catch(()=>null),fetch("skins.json").catch(()=>null)]); const d=await r.json();
   let od=null; try{ od=ro&&ro.ok?await ro.json():null; }catch(e){}
   try{ S.icons=ri&&ri.ok?await ri.json():{}; }catch(e){ S.icons={}; }
-  try{ const k=rs&&rs.ok?await rs.json():null; if(k){ S.skins=k.skins||{}; S.forms=k.forms||{}; S.formKind=k.kind||{}; } }catch(e){}
+  try{ const k=rs&&rs.ok?await rs.json():null; if(k){ S.skins=k.skins||{}; S.forms=k.forms||{}; S.formKind=k.kind||{}; S.update=k.update||null; } }catch(e){}
   S.catalog=d.catalog;
   for(const c of CATS) for(const n of d.catalog[c]){ S.cat.set(n,c); S.slugs.set(slug(n),n); }
   for(const a of ABILITIES) S.cat.set(a,"ability");
@@ -1374,27 +1390,43 @@ function marquee(){
   return h("div",{class:"marquee"},h("div",{class:"marquee-track"},row(),row()),rest.length?h("div",{class:"marquee-track rev"},row2(),row2()):null);
 }
 function viewFinder(){
-  return h("section",null,hero(),marquee(),
+  return h("section",null,hero(),marquee(),newPanel(),
     h("div",{class:"view-head",id:"finder-start",style:"scroll-margin-top:130px"},headCopy("pick your poison","Combo","Finder","Your loadout in. Three combos out.")),
     h("div",{id:"finderBody"},finderBody()),spotlight(),quickPicks(),byNumbers(),creators());
 }
 /* Items nobody has published a working combo for yet, such as brand new forms. */
 const ALIAS={"Dragon (North)":"north dragon northern dragon"};
-const findName=n=>n.toLowerCase()+" "+(ALIAS[n]||"");
+const findName=n=>n.toLowerCase()+" "+(ALIAS[n]||"")+" "+(S.skins[n]||[]).map(k=>k.n.toLowerCase()).join(" ");
 const countText=n=>{ const k=S.itemCount.get(n)||0; return k?k+" combo"+(k===1?"":"s"):"combos coming soon"; };
 function soonBox(n,extra){ return h("div",{class:"empty soon"},icon(n,"ico"),h("div",null,h("strong",{text:"No "+n+" combos yet"}),"Combos are still being updated. We searched online and haven't found a working one for "+n+" yet, so check back soon.",extra?h("div",{style:"margin-top:6px"},extra):null)); }
+/* The latest game update: new forms and reworks, then new skins. Data: "update" and "new" in skins.json. */
+const upItem=n=>S.update&&S.update.items.find(x=>x.i===n&&S.cat.has(n));
+const skinName=(n,k)=>k.def?n:k.n+" "+(k.g?k.g+" ":"")+n;
+const newSkins=()=>Object.keys(S.skins).filter(n=>S.cat.has(n)).flatMap(n=>S.skins[n].filter(k=>k.new).map(k=>({n,k})));
+const upTag=t=>h("span",{class:"utag"+(t==="Reworked"?" rwk":t==="New skin"?" sk":""),text:t});
+const skinLink=(n,k)=>({href:"#item-"+slug(n),onclick:()=>{S.pickSkin=k.img;}});
+function newPanel(){
+  const U=S.update; if(!U) return null; const sk=newSkins();
+  return h("section",{class:"newbox","aria-label":"New in "+U.name},
+    h("div",{class:"nh"},h("h2",null,"New in ",h("em",{text:U.name})),h("p",{text:"The "+U.label+": "+U.items.length+" new or reworked fruits and "+sk.length+" new skins. Tap one to see it."})),
+    h("div",{class:"newrow",tabindex:"0",role:"group","aria-label":"New fruits and skins"},
+      U.items.filter(x=>S.cat.has(x.i)).map(x=>h("a",{class:"ncard",href:"#item-"+slug(x.i)},upTag(x.tag),icon(x.i,"ico"),h("b",{text:x.i}),h("small",{text:countText(x.i)}))),
+      sk.map(({n,k})=>h("a",{class:"ncard sk",...skinLink(n,k)},upTag("New skin"),h("img",{src:k.img,alt:"",decoding:"async"}),h("b",{text:k.n}),h("small",{text:n})))));
+}
+function updateNote(n){ const x=upItem(n); return x?h("div",{class:"panel upnote"},upTag(x.tag),h("span",null,h("b",{text:S.update.name+": "}),x.note),
+  h("a",{class:"btn small ghost",href:"https://blox-fruits.fandom.com/wiki/"+(S.formKind[n]==="form"?formLinks(n)[0]:n).replace(/ /g,"_"),target:"_blank",rel:"noopener noreferrer"},"Source: wiki")):null; }
 /* A form or mutation has its own moves; its base fruit is one tap away, and the other way round. */
 function formLinks(n){ const base=Object.keys(S.forms).find(b=>S.forms[b].includes(n)); return base?[base,...S.forms[base].filter(x=>x!==n)]:(S.forms[n]||[]); }
 function skinPanel(n){
   const all=S.skins[n]||[], links=formLinks(n).filter(x=>S.cat.has(x)); if(all.length<2&&!links.length) return null;
-  const pick=(k,b)=>{ const box=b.closest("section"), im=box.querySelector(".halo .ico"); if(im&&im.tagName==="IMG"){ im.src=k.img; im.classList.remove("swap"); void im.offsetWidth; im.classList.add("swap"); }
+  const pick=(k,b)=>{ const box=b.closest("section"), im=box.querySelector(".halo .ico"); if(im&&im.tagName==="IMG"){ im.src=k.img; S.shownSkin=k.img; im.classList.remove("swap"); void im.offsetWidth; im.classList.add("swap"); }
     box.querySelectorAll(".skins button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false")); };
-  const groups=[...new Set(all.map(k=>k.g||""))], first=all.find(k=>k.def);
+  const groups=[...new Set(all.map(k=>k.g||""))], first=all.find(k=>k.img===S.shownSkin)||all.find(k=>k.def);
   return h("div",{class:"panel skinbox"},
     links.length?h("div",{class:"forms"},h("h3",{text:S.formKind[n]?"Original fruit":"Other forms"}),h("p",{class:"sub",text:S.formKind[n]?n+" is a "+S.formKind[n]+" of "+links[0]+" with its own moves, so its combos are kept separate.":"These have their own moves and their own combos."}),
       h("div",{class:"skins"},links.map(x=>h("a",{class:"skin",href:"#item-"+slug(x)},icon(x,"ico"),h("span",{text:x}),h("small",{text:countText(x)}))))):null,
     all.length>1?h("div",null,h("h3",{text:"Skins"}),h("p",{class:"sub",text:"Tap one to see it. Skins change how "+n+" looks, not its moves, so you don't need different combos."}),
-      h(all.length>12?"details":"div",null,all.length>12?h("summary",{text:"Show all "+all.length+" skins"}):null,groups.map(g=>[g?h("div",{class:"skgroup",text:g+" "+n}):null,h("div",{class:"skins"},all.filter(k=>(k.g||"")===g).map(k=>h("button",{type:"button",class:"skin","aria-pressed":k===first?"true":"false",onclick:e=>pick(k,e.currentTarget)},
+      h(all.length>12?"details":"div",{open:all.length>12&&first&&!first.def},all.length>12?h("summary",{text:"Show all "+all.length+" skins"}):null,groups.map(g=>[g?h("div",{class:"skgroup",text:g+" "+n}):null,h("div",{class:"skins"},all.filter(k=>(k.g||"")===g).map(k=>h("button",{type:"button",class:"skin","aria-pressed":k===first?"true":"false",onclick:e=>pick(k,e.currentTarget)},
         h("img",{src:k.img,alt:"",loading:"lazy",decoding:"async"}),h("span",{text:k.n}),k.new?h("span",{class:"nw",text:"New"}):null)))]))):null);
 }
 /* How many hidden combos an item has because that item itself was reworked, and why. */
@@ -1527,23 +1559,27 @@ function creators(){
 /* ----- Arsenal ----- */
 function viewArsenal(){
   const cat=S.arsCat;
+  const skinTab=cat==="skin", allSkins=Object.keys(S.skins).filter(n=>S.cat.has(n)).flatMap(n=>S.skins[n].filter(k=>!k.def).map(k=>({n,k}))).sort((a,b)=>(b.k.new||0)-(a.k.new||0));
+  const skinTile=({n,k},i)=>h("a",{class:"tile",...skinLink(n,k),hidden:!skinTab,style:"--c:var(--fruit);--i:"+Math.min(i,24),"data-skin":"1","data-name":(skinName(n,k)+" skin "+(ALIAS[n]||"")).toLowerCase()},h("span",{class:"kind",text:"Skin"}),k.new?upTag("New"):null,h("img",{class:"ico",src:k.img,alt:"",loading:"lazy",decoding:"async"}),h("span",{class:"nm",text:skinName(n,k)}),h("span",{class:"ct",text:"same moves as "+n}));
   const items=CATS.filter(c=>cat==="all"||c===cat).flatMap(c=>S.catalog[c]).sort((a,b)=>(S.itemCount.get(b)||0)-(S.itemCount.get(a)||0));
   const grid=h("div",{class:"arsenal stagger"},items.map((n,i)=>{ const c=catOf(n);
-    return h("a",{class:"tile",href:"#item-"+slug(n),style:"--c:var(--"+c+");--i:"+Math.min(i,24),"data-name":findName(n)},h("span",{class:"kind",text:CAT_LABEL[c]}),icon(n,"ico"),h("span",{class:"nm",text:n}),h("span",{class:"ct",text:countText(n)})); }));
-  const search=h("input",{id:"ars-q",type:"search",placeholder:"Search fruits, swords, guns, styles",autocomplete:"off",oninput:e=>{ const q=e.target.value.trim().toLowerCase(); grid.querySelectorAll(".tile").forEach(t=>{t.hidden=!!q&&!t.dataset.name.includes(q);}); }});
+    return h("a",{class:"tile",href:"#item-"+slug(n),style:"--c:var(--"+c+");--i:"+Math.min(i,24),"data-name":n.toLowerCase()+" "+(ALIAS[n]||"")},h("span",{class:"kind",text:CAT_LABEL[c]}),upItem(n)?upTag(upItem(n).tag):null,icon(n,"ico"),h("span",{class:"nm",text:n}),h("span",{class:"ct",text:countText(n)})); }),cat==="all"||cat==="fruit"||skinTab?allSkins.map(skinTile):null);
+  const search=h("input",{id:"ars-q",type:"search",placeholder:"Search fruits, skins, swords, guns",autocomplete:"off",oninput:e=>{ const q=e.target.value.trim().toLowerCase(); grid.querySelectorAll(".tile").forEach(t=>{t.hidden=q?!t.dataset.name.includes(q):!!t.dataset.skin&&!skinTab;}); }});
   const counts=c=>c==="all"?S.cat.size-ABILITIES.length:S.catalog[c].length;
   return h("section",null,
     h("div",{class:"view-head"},headCopy("every item, one place","The","Arsenal","Tap anything for its moves, partners and best combos.")),
+    cat==="all"?newPanel():null,
     cat==="all"?h("div",{class:"feat stagger"},items.slice(0,3).map((n,i)=>h("a",{class:"ftile",href:"#item-"+slug(n),style:"--c:var(--"+catOf(n)+");--i:"+i},h("span",{class:"frank",text:"#"+(i+1)}),icon(n,"ico"),
       h("div",{style:"min-width:0"},h("span",{class:"kind",text:i===0?"most comboed":CAT_LABEL[catOf(n)]}),h("b",{text:n}),h("span",{class:"fct"},h("strong",{text:(S.itemCount.get(n)||0).toLocaleString()})," combos"))))):null,
     h("div",{class:"filters",style:"margin-bottom:18px"},
-      seg("ars-cat",[["all","All "+counts("all")],["fruit","Fruits "+counts("fruit")],["sword","Swords "+counts("sword")],["gun","Guns "+counts("gun")],["style","Styles "+counts("style")]],cat,v=>{S.arsCat=v;render();}),
+      seg("ars-cat",[["all","All "+counts("all")],["fruit","Fruits "+counts("fruit")],["sword","Swords "+counts("sword")],["gun","Guns "+counts("gun")],["style","Styles "+counts("style")],["skin","Skins "+allSkins.length]],cat,v=>{S.arsCat=v;render();}),
       h("div",{class:"field"},h("label",{class:"label",for:"ars-q",style:"position:absolute;left:-9999px",text:"Search"}),search)),
     grid);
 }
 function viewItem(){
   const n=S.slugs.get(location.hash.slice(6)); const cat=catOf(n);
-  if(S.itemFor!==n){ S.itemFor=n; S.itemPage=1; }
+  if(S.itemFor!==n||S.pickSkin){ S.itemFor=n; S.itemPage=1; S.shownSkin=S.pickSkin; S.pickSkin=null; }
+  const worn=(S.skins[n]||[]).find(k=>k.img===S.shownSkin);
   const old=oldInfo(n), showOld=!!(old&&S.showOld===n), list=S.combos.filter(c=>c.u.includes(n));
   const rated=list.filter(c=>c.d!=null);
   const partners=new Map(); for(const c of list) for(const i of c.u) if(i!==n) partners.set(i,(partners.get(i)||0)+1);
@@ -1556,12 +1592,13 @@ function viewItem(){
   const avg=rated.length?rated.reduce((s,c)=>s+c.d,0)/rated.length:null;
   return h("section",{style:"--c:var(--"+cat+")"},
     h("div",{class:"row",style:"margin-bottom:12px"},h("a",{class:"btn small ghost",href:"#arsenal"},"← Arsenal")),
-    h("div",{class:"ibanner"},h("div",{class:"halo"},icon(n,"ico xl")),
+    h("div",{class:"ibanner"},h("div",{class:"halo"},worn?h("img",{class:"ico xl",src:worn.img,alt:"",draggable:"false"}):icon(n,"ico xl")),
       h("div",{style:"min-width:0"},h("div",{class:"kind",text:{fruit:"devil fruit",sword:"blade",gun:"firearm",style:"fighting style"}[cat]}),h("h2",{text:n}),
         h("p",{class:"muted",style:"margin:8px 0 0;max-width:60ch",text:list.length?(n+" shows up in "+list.length+" combos"+(topP.length?", most often next to "+topP.slice(0,3).map(x=>x[0]).join(", ")+".":".")):old?"No up-to-date combos use "+n+" yet.":"Combos for "+n+" are still being updated. None have been found online yet."}),
         h("div",{class:"istats"},stat(list.length,"Combos"),stat(opens,"Opens a combo"),stat(list.filter(c=>c.os).length,"One-shot claims"),stat(avg!=null?DIFF_WORD(Math.round(avg*2)/2):"—","Typical difficulty")),
         h("div",{class:"row"},h("button",{class:"btn primary",onclick:()=>{const F=S.finder; F.loadout={fruit:"",sword:"",gun:"",style:""}; F.loadout[cat]=n; F.must=n; F.page=0; persistFinder(); goTo("#finder","finder-results");}},"Find combos with "+n),
           h("button",{class:"btn",onclick:()=>{S.builder.loadout[cat]=n;persistBuilder();goTo("#builder","builder-start");}},ic("wrench"),"Build with it")))),
+    updateNote(n),
     skinPanel(n),
     h("div",{class:"console"},
       h("div",{class:"stack"},
@@ -1870,7 +1907,7 @@ function openGuide(id){
       h("div",{class:"row",style:"margin-top:8px"},diffPill(c.d,c.dr),h("span",{class:"small muted",text:c.len+" inputs"}),claims(c))),
       h("button",{class:"btn small",onclick:()=>dlg.close(),"aria-label":"Close guide"},"Close")),
     h("div",{class:"g-body"},
-      c.fs?h("div",{class:"notice small"},h("b",{text:c.fs==="old"?"Written before a rework. ":"Might be outdated. "}),c.why.join(" ")+(c.fs==="old"?" The keys are the same but the moves changed, so this may not work now.":" We couldn't confirm whether this combo was written before or after it.")):null,
+      c.fs?h("div",{class:"notice small"},h("b",{text:c.fs==="old"?"Written before a rework. ":"Might be outdated. "}),c.why.join(" ")+(c.fs==="old"?" The keys are the same but the moves changed, so this may not work now.":""+(c.why.some(w=>/ was /.test(w))?" We couldn't confirm whether this combo was written before or after it.":" Try it in the game before you rely on it."))):null,
       h("div",{class:"row"},c.u.map(itemTag),c.race?c.race.map(r=>h("span",{class:"tag",text:r+" race"})):null,c.st?c.st.map(s=>h("span",{class:"tag",text:s+" main"})):null,c.fr&&!c.u.includes(c.fr)?h("span",{class:"tag",text:"Fruit: "+c.fr}):null),
       bigStrip(c.s),h("details",{class:"walkd"},h("summary",{text:"Full breakdown: keys, holds and tips"}),walk),
       c.n?h("div",null,h("span",{class:"label",text:"Author's notes"}),h("div",{class:"quote",text:c.n})):null,

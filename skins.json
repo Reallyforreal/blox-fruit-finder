@@ -508,5 +508,43 @@
     "new": 1
    }
   ]
+ },
+ "update": {
+  "name": "Update 31",
+  "label": "Christmas update",
+  "date": "2026-12-24",
+  "url": "https://blox-fruits.fandom.com/wiki/Updates/31",
+  "items": [
+   {
+    "i": "Dragon (North)",
+    "tag": "New form",
+    "note": "A third Dragon form with its own moves, unlocked in the Skill Tree."
+   },
+   {
+    "i": "Venom",
+    "tag": "Reworked",
+    "note": "A full rework with new moves, plus Hydra and Crawler transformations."
+   },
+   {
+    "i": "Light",
+    "tag": "Reworked",
+    "note": "New look. The Skill Tree also unlocks Lightspeed, a faster form you turn on with V."
+   },
+   {
+    "i": "Flame",
+    "tag": "Reworked",
+    "note": "New look, and awakened Flame now has an M1 attack."
+   },
+   {
+    "i": "Dark",
+    "tag": "Reworked",
+    "note": "New look and an M1 attack once upgraded. Awakened Z now knocks the target away instead of teleporting you to them, so combos that use Dark Z may need a change."
+   },
+   {
+    "i": "Ice",
+    "tag": "Reworked",
+    "note": "New look. No move changes have been reported, so its combos should still work."
+   }
+  ]
  }
 }

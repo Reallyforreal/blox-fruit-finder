@@ -136,11 +136,13 @@ class Site:
             self.icons = json.load(f)
         # Skins (looks only) and forms/mutations (own moves, own page) of each fruit.
         self.skins, self.forms, self.form_kind = {}, {}, {}
+        self.update = {"name": "", "items": []}  # what the latest game update changed
         path = os.path.join(ROOT, "skins.json")
         if os.path.exists(path):
             with open(path, encoding="utf-8") as f:
                 k = json.load(f)
             self.skins, self.forms, self.form_kind = k["skins"], k["forms"], k["kind"]
+            self.update = k.get("update") or self.update
         self.catalog = d["catalog"]
         # Old name -> current item. Their addresses forward to the current page.
         self.retired = d.get("retired", {})
@@ -302,6 +304,10 @@ class Site:
         if self.old_why[n]:
             intro += (f" {esc(self.old_why[n].most_common(1)[0][0])} We hid {self.old[n]:,} older "
                       f"combo{'s' if self.old[n] != 1 else ''} that may not work now.")
+
+        for x in self.update["items"]:
+            if x["i"] == n:
+                intro += f" <b>{esc(x['tag'])} in {esc(self.update['name'])}.</b> {esc(x['note'])}"
 
         stats = [
             (n_c, "Combos"),
