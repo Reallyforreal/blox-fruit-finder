@@ -8,8 +8,13 @@ Run from the repository root after combos.json or tools/stat_notes.json changes:
 Each combo whose author note ("n") names stats gets:
   sl  the line players see: "Sword main", "Melee + Defense + Fruit", "Sword or Fruit"
   st  the main damage stats in it, for the finder's Main stat filter
-A combo whose author named none gets neither, and the site says so. Nothing here
-is ever guessed from the moves.
+A combo whose author named none gets neither, and the site says so. It can get:
+  sg  the likely stats, "Melee + Sword", from what authors of combos with the same
+      fruit chose. Only when at least 85% of 8 or more of them agree.
+  su  the kinds of moves used, when there is no sg. A fruit that authors hardly ever
+      put stats on (Portal) is left out.
+Health is never shown: nearly everyone puts one of their three stats there.
+--check also tests the likely stats on combos whose authors did give theirs.
 
 Plain notes ("Fruit main", "Stats: Melee, Defense, Sword") are read by the rules
 below. Any other wording needs a hand-read line in stat_notes.json: combo id ->
@@ -82,6 +87,71 @@ def mains(text):
     return out
 
 
+KIND = {"style": "Melee", "sword": "Sword", "gun": "Gun", "fruit": "Fruit"}
+ENOUGH, AGREE, RARE = 8, .85, .15
+
+
+class Likely:
+    """Likely main stat, learned from the combos whose authors gave theirs."""
+
+    def __init__(self, data):
+        self.cat = {n: KIND[k] for k, v in data["catalog"].items() for n in v}
+        for old, new in {**data.get("renamed", {}), **data.get("retired", {})}.items():
+            self.cat.setdefault(old, self.cat.get(new))
+        self.known = []
+        for c in data["combos"]:
+            kinds, fruits = self.parts(c)
+            named = {x for x in KIND.values() if x in c.get("sl", "")}
+            if c.get("sl", "").startswith("Any"):
+                continue
+            if named and len(fruits) < 2:
+                self.known.append((min(fruits, default=None), kinds - {"Melee"}, named, c.get("n") or c["id"]))
+        self.rare = set()
+        for f in {k[0] for k in self.known if k[0]}:
+            rows = [k[2] for k in self.known if k[0] == f]
+            if len(rows) >= 20 and sum("Fruit" in a for a in rows) / len(rows) < RARE:
+                self.rare.add(f)
+
+    def parts(self, c):
+        items = [s["i"] for s in c["s"] if s["k"] != "OR"]
+        return {self.cat[i] for i in items if self.cat.get(i)}, {i for i in items if self.cat.get(i) == "Fruit"}
+
+    def main_stat(self, c, skip=None):
+        """skip leaves out combos with this note, so a combo is not tested on itself or its copies."""
+        kinds, fruits = self.parts(c); opts = kinds - {"Melee"}
+        if not opts or len(fruits) > 1:
+            return None
+        f = min(fruits, default=None)
+        rows = [a for g, o, a, n in self.known if g == f and o == opts and n != skip]
+        if len(rows) < ENOUGH and f:
+            rows = [a for g, o, a, n in self.known if g == f and o >= opts and n != skip]
+        if len(rows) < ENOUGH:
+            return None
+        best = max(sorted(opts), key=lambda x: sum(x in a for a in rows))
+        return best if sum(best in a for a in rows) / len(rows) >= AGREE else None
+
+    def add_to(self, c):
+        kinds, fruits = self.parts(c); best = self.main_stat(c)
+        if best:
+            c["sg"] = "Melee + " + best if "Melee" in kinds else best + " main"
+            return
+        if fruits and fruits <= self.rare and len(kinds) > 1:
+            kinds = kinds - {"Fruit"}
+        if kinds:
+            c["su"] = [x for x in KIND.values() if x in kinds]
+
+    def test(self, combos):
+        right = total = 0
+        for c in combos:
+            named = {x for x in KIND.values() if x in c.get("sl", "")}
+            if not named or c["sl"].startswith("Any"):
+                continue
+            best = self.main_stat(c, c.get("n") or c["id"])
+            if best:
+                total += 1; right += best in named
+        return f"likely stats right on {right} of {total} combos they were not learned from ({right * 100 / total:.1f}%)"
+
+
 def main():
     path = os.path.join(ROOT, "combos.json")
     raw = open(path, encoding="utf-8").read(); data = json.loads(raw)
@@ -95,11 +165,19 @@ def main():
             text, why = read(n)
         if why:
             todo += 1; print("read by hand:", c["id"], "(" + why + ")", n[:160].replace("\n", " "))
-        c.pop("sl", None); c.pop("st", None)
+        for k in ("sl", "st", "sg", "su"):
+            c.pop(k, None)
         if text:
             given += 1; c["sl"] = text
             if mains(text):
                 c["st"] = mains(text)
+    likely = Likely(data)
+    for c in data["combos"]:
+        if not c.get("sl"):
+            likely.add_to(c)
+    print(sum("sg" in c for c in data["combos"]), "combos with likely stats; fruits authors rarely put stats on:", ", ".join(sorted(likely.rare)))
+    if "--check" in sys.argv:
+        print(likely.test(data["combos"]))
     print(f"{given} combos with the author's stats, {len(data['combos']) - given} without, {todo} notes still to read")
     if "--check" not in sys.argv:
         # same layout as build_guides.py: header lines, then one combo per line

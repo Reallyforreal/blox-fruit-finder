@@ -1272,13 +1272,12 @@ function itemTag(i){ const c=catOf(i); return c==="ability"?h("span",{class:"tag
 function diffPill(d,raw){ const on=d==null?0:Math.round(d); return h("span",{class:"dmeter "+dcls(d),title:raw?("Author's label: "+raw):"Difficulty"},h("span",{class:"bars","aria-hidden":"true"},[1,2,3,4,5].map(i=>h("i",{class:i<=on?"on":null}))),DIFF_WORD(d)); }
 function claims(c){ const r=[]; if(c.fs) r.push(h("span",{class:"claim "+(c.fs==="old"?"c-old":"c-check"),title:c.why.join(" "),text:c.fs==="old"?"Before rework":"Might be outdated"})); if(c.os) r.push(h("span",{class:"claim",text:"One-shot claim"})); if(c.hb) r.push(h("span",{class:"claim",text:"30M bounty"})); if(c.uk) r.push(h("span",{class:"claim",text:"Unkentrickable"})); return r; }
 
-/* Stats as the author gave them (c.sl, written by tools/build_stats.py). When they gave none we say so and
-   only list which kinds of moves the combo uses: a fact, never a suggested build. */
-const KIND_STAT={style:"Melee",sword:"Sword",gun:"Gun",fruit:"Fruit"};
-function moveKinds(c){ const k=new Set(c.s.map(s=>s.k==="OR"?"":catOf(s.i))); return Object.keys(KIND_STAT).filter(x=>k.has(x)).map(x=>KIND_STAT[x]); }
+/* All written by tools/build_stats.py: c.sl the author's own stats, c.sg the likely stats (what authors of
+   similar combos chose), c.su the kinds of moves used when neither is clear. */
 function statLine(c){ if(c.sl) return h("div",{class:"statline",title:"Stats the author gave for this combo"},h("span",{class:"sk",text:"Stats"}),h("b",{text:c.sl}));
-  const u=moveKinds(c), list=u.length>1?u.slice(0,-1).join(", ")+" and "+u[u.length-1]:u[0];
-  return h("div",{class:"statline none"},h("span",{text:"Author didn't give stats"}),u.length?h("span",null,"Uses: ",h("b",{text:list+" moves"})):null); }
+  const u=c.su||[];
+  return h("div",{class:"statline none"},c.sg?h("span",{title:"What authors of similar combos use"},"Likely stats: ",h("b",{text:c.sg})):null,h("span",{text:"Author didn't give stats"}),
+    u.length?h("span",null,"Uses: ",h("b",{text:(u.length>1?u.slice(0,-1).join(", ")+" and "+u[u.length-1]:u[0])+" moves"})):null); }
 
 function comboCard(c,opt={}){
   const liked=S.profile.likes.includes(c.id), saved=S.profile.saved.includes(c.id);

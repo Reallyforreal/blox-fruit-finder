@@ -201,11 +201,12 @@ class Site:
         return f'<span class="step c-{c}{hold}"><kbd>{esc(key)}</kbd>{ico}<span>{esc(s["i"])}</span></span>'
 
     def stat_line(self, c):
-        """Same line as statLine() in index.html: the author's stats, or the kinds of moves used."""
+        """Same line as statLine() in index.html: the author's stats, the likely ones, or the kinds of moves used."""
         if c.get("sl"):
             return f'<p class="sub">Stats: <b>{esc(c["sl"])}</b></p>'
-        kinds = {self.cat.get(s["i"]) for s in c["s"] if s["k"] != "OR"}
-        u = [n for k, n in (("style", "Melee"), ("sword", "Sword"), ("gun", "Gun"), ("fruit", "Fruit")) if k in kinds]
+        if c.get("sg"):
+            return f'<p class="sub">Likely stats: <b>{esc(c["sg"])}</b>. Author didn\'t give stats</p>'
+        u = c.get("su", [])
         uses = ". Uses " + (", ".join(u[:-1]) + " and " + u[-1] if len(u) > 1 else u[0]) + " moves" if u else ""
         return f'<p class="sub">Author didn\'t give stats{uses}</p>'
 
