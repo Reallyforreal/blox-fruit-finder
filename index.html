@@ -886,14 +886,15 @@ dialog.auth{width:min(780px,calc(100vw - 24px))}
 }
 
 /* ===== phones: finder first, one-line header, 4 tabs. Computers keep the full page and menu ===== */
-.sm{display:none}
+/* .sm/.lg are also size names on keys, icons and avatars: leave those alone */
+.sm:not(.kc,.ico,.istack,.auth-av){display:none}
 .hud-top,header.hud.scrolled .hud-top{row-gap:12px;padding-bottom:0}
 header.hud.scrolled .hud-top{row-gap:6px}
 .hud-top nav.tabs{order:3;flex:0 0 100%;min-width:0}
 .gear,.gear-body{display:contents}
 .gear-btn{display:none}
 @media (max-width:860px){
-  .lg{display:none!important}.sm{display:inline}
+  .lg:not(.kc,.ico,.istack,.auth-av){display:none!important}.sm:not(.kc,.ico,.istack,.auth-av){display:inline}
   .hud-top,header.hud.scrolled .hud-top{flex-wrap:nowrap;padding-block:0;min-height:56px}
   .hud-top nav.tabs{order:0;flex:0 1 auto;align-self:stretch;align-items:center;margin-left:14px}
   .hud-top nav.tabs a{padding:16px 14px}
