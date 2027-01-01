@@ -50,7 +50,7 @@ def tidy(n):
         return ""  # a label or a bare move name, not an instruction
     for a, b in [(r"\bun-?awk\b|\bun-?awakend\b", "unawakened"), (r"\bawk\b|\bawakend\b", "awakened"),
                  (r"\bflash ?step", "Flash Step"), (r"\blook ?up\b", "look up"), (r"\baimup\b", "aim up"),
-                 (r"\bopt\b", "optional"), (r"\bsecs?\b", "seconds"), (r"\b(\d)s\b", r"\1 seconds"),
+                 (r"\bopt\b", "optional"), (r"\bsecs?\b", "seconds"), (r"\b(\d)s\b", r"\1 seconds"), (r"(?<![\d.])((?!1 )[\d.]*\d) second\b", r"\1 seconds"),
                  (r"\btp\b", "teleport"), (r"\b(cyborg|ghoul|human|angel|shark|draco|rabbit) (v[34])\b", lambda m: "Race " + m[2].upper() + " (" + m[1].capitalize() + ")"),
                  (r"^[x](\d)$|^(\d)x$", lambda m: (m[1] or m[2]) + " times"), (r"^360$", "turn 360°"),
                  (r"^hold look\b", "hold, look"),

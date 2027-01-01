@@ -237,19 +237,29 @@ dialog.guide::backdrop{background:rgba(5,14,22,.55)}
 .g-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:flex-start;position:sticky;top:0;background:var(--surface);z-index:1}
 .g-body{padding:16px 20px 22px;display:flex;flex-direction:column;gap:18px}
 .g-warn{font-size:.84rem;border-radius:8px;padding:8px 12px;background:var(--sunk);border-left:4px solid var(--coral)}
-.gsteps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px 18px}
-.gstep{position:relative;flex:0 1 126px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px 10px;border-radius:14px;background:var(--sunk);border-top:4px solid var(--c);text-align:center}
-.gstep:not(.last)::after{content:"→";position:absolute;right:-16px;top:42px;color:var(--muted);font-weight:700}
-.gstep .no{position:absolute;top:5px;left:9px;font-family:var(--blocky);font-size:.72rem;color:var(--muted)}
-.gstep .ico,.gstep .aglyph{width:54px;height:54px}
+.gsteps{list-style:none;margin:0;padding:0;display:grid;gap:6px 16px;min-width:0;align-content:start}
+.gstep{display:grid;grid-template-columns:22px 52px auto minmax(0,1fr);gap:0 14px;align-items:center;padding:4px 14px;min-height:60px;border-left:5px solid var(--c);border-radius:12px;background:var(--sunk)}
+.gstep .no{font-family:var(--blocky);font-size:.8rem;color:var(--muted)}
+.gstep .ico,.gstep .aglyph{width:50px;height:50px}
 .gstep .aglyph{display:grid;place-items:center;border-radius:50%;background:var(--surface);font-family:var(--blocky);font-size:1.3rem;color:var(--ability)}
-.gstep .gk{display:flex;align-items:center;gap:6px;min-height:26px}
-.gstep .gh{font-weight:700;font-size:.78rem;color:var(--coral);text-transform:uppercase;letter-spacing:.04em}
-.gstep .nm{font-size:.78rem;font-weight:600;line-height:1.15}
-.gstep .gtip{align-self:stretch;font-size:.84rem;font-weight:600;line-height:1.25;background:color-mix(in srgb,var(--gold) 20%,var(--surface));border-radius:8px;padding:6px 7px;overflow-wrap:anywhere}
-.gsteps.few .gstep{flex:1 1 0;max-width:230px}.gsteps.few .gstep .ico,.gsteps.few .gstep .aglyph{width:68px;height:68px}.gsteps.few .gstep:not(.last)::after{top:50px}
-.gsteps.many{gap:10px 18px}.gsteps.many .gstep{flex-basis:118px}.gsteps.many .gstep .ico,.gsteps.many .gstep .aglyph{width:42px;height:42px}
-.gor{align-self:center;font-family:var(--script);color:var(--coral);flex-basis:100%}
+.gstep .gk{display:flex;align-items:center;gap:8px}
+.gstep .gk .kc{font-size:1.5rem;font-weight:700;min-width:48px;height:46px;border-radius:10px;display:inline-grid;place-items:center}
+.gstep .gh{font-weight:700;font-size:.9rem;color:var(--coral);text-transform:uppercase;letter-spacing:.04em}
+.gstep .gtx{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-width:0}
+.gstep .nm{font-size:1.08rem;font-weight:600;line-height:1.15}
+.gstep .gtip{font-size:.95rem;font-weight:600;line-height:1.25;background:color-mix(in srgb,var(--gold) 20%,var(--surface));border-radius:8px;padding:5px 10px;overflow-wrap:anywhere}
+.gor{align-self:center;font-family:var(--script);color:var(--coral)}
+.g-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+/* computers: up to 8 moves in one tall list with the buttons beside it; longer combos run down two columns */
+@media (min-width:1000px){
+  .g-body:not(.two){display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px 24px}
+  .g-body:not(.two)>*{grid-column:1/-1}.g-body:not(.two)>.gsteps{grid-column:1}.g-body:not(.two)>.g-side{grid-column:2}
+  .g-body:not(.two) .g-more{flex-direction:column}
+  .g-body:not(.two) .g-acts .btn{flex:1 1 40%;justify-content:center}
+  .two .gsteps{grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gsteps.many .gstep{min-height:52px;padding:3px 12px;grid-template-columns:22px 40px auto minmax(0,1fr)}
+  .gsteps.many .gstep .ico,.gsteps.many .gstep .aglyph{width:40px;height:40px}.gsteps.many .gstep .gk .kc{height:40px;min-width:42px;font-size:1.3rem}
+}
 .g-know{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px}
 .g-know li{font-size:.82rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line);overflow-wrap:anywhere}
 .g-acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -258,12 +268,10 @@ dialog.guide::backdrop{background:rgba(5,14,22,.55)}
 .g-fold[open]{flex-basis:100%;order:1;padding-bottom:10px}
 @media (max-width:620px){
   .g-head{padding:12px 14px 10px}.g-head .istack{display:none}.g-body{padding:12px 14px 16px;gap:12px}
-  .g-head h2{font-size:1.25rem!important}.gsteps,.gsteps.many{flex-direction:column;flex-wrap:nowrap;gap:5px}
-  .gstep,.gsteps.many .gstep,.gsteps.few .gstep{flex:none;max-width:none;display:grid;grid-template-columns:18px 34px auto minmax(0,1fr);gap:0 8px;align-items:center;padding:6px 10px;border-top:0;border-left:4px solid var(--c);border-radius:10px;text-align:left}
-  .gstep:not(.last)::after{content:none}.gstep .no{position:static}
-  .gstep .ico,.gstep .aglyph,.gsteps.many .gstep .ico,.gsteps.many .gstep .aglyph,.gsteps.few .gstep .ico,.gsteps.few .gstep .aglyph{width:34px;height:34px}
-  .gstep .nm{font-size:.84rem}.gstep .gtip{grid-column:3/-1;justify-self:start;margin-top:4px;padding:4px 8px}
-  .gor{flex-basis:auto}
+  .g-head h2{font-size:1.25rem!important}.gsteps{gap:5px}
+  .gstep{grid-template-columns:18px 34px auto minmax(0,1fr);gap:0 8px;padding:6px 10px;min-height:0;border-left-width:4px;border-radius:10px}
+  .gstep .ico,.gstep .aglyph{width:34px;height:34px}.gstep .gk .kc{font-size:1.1rem;min-width:34px;height:32px;border-radius:8px}
+  .gstep .nm{font-size:.9rem}.gstep .gtip{font-size:.84rem;padding:4px 8px}
 }
 .timeline{display:flex;flex-direction:column;gap:4px}
 .tl-row{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;font-size:.78rem}
@@ -1903,13 +1911,13 @@ function viewRankings(){
 /* ---------- guide dialog ---------- */
 const ABILITY_HOW={"Flash Step":"Press Q to dash toward the target","Air Jump":"Press Space in the air","Dash":"Dash to move","Race V3":"Press T to use your race ability","Race V4":"Press Y to awaken your race","Any Stun":"Open with any move that stuns"};
 /* One card per step, with the author's tip on the step it belongs to (s.tip, written by tools/build_guides.py). */
-function guideSteps(c){ let n=0; const ol=h("ol",{class:"gsteps"+(c.len>10?" many":c.len<=6?" few":"")});
-  c.s.forEach((s,i)=>{ if(s.k==="OR"){ n=0; ol.append(h("li",{class:"gor",text:"or"})); return; } n++;
+function guideSteps(c){ let n=0; const ol=h("ol",{style:"--rows:"+Math.ceil(c.s.length/2),class:"gsteps"+(c.len>12?" many":"")});
+  c.s.forEach(s=>{ if(s.k==="OR"){ n=0; ol.append(h("li",{class:"gor",text:"or"})); return; } n++;
     const k=catOf(s.i), isA=k==="ability", cd=!isA&&s.k!=="M1"?measured(s.i,s.k,"cooldown"):null, raw=s.tip||(c.cat==="community"?s.n:""), how=s.h||(/^(hold|tap)$/i.test(raw)?raw:""), tip=how===raw?"":raw;
-    ol.append(h("li",{class:"gstep c-"+k+(i===c.s.length-1||c.s[i+1].k==="OR"?" last":""),title:isA?ABILITY_HOW[s.i]||s.i:s.i+" "+s.k+(cd?" · cooldown "+cd.value+"s":"")},
+    ol.append(h("li",{class:"gstep c-"+k,title:isA?ABILITY_HOW[s.i]||s.i:s.i+" "+s.k+(cd?" · cooldown "+cd.value+"s":"")},
       h("span",{class:"no",text:n}),isA?h("span",{class:"aglyph",text:ABILITY_KEY[s.i]||"·"}):icon(s.i,"ico"),
       h("span",{class:"gk"},isA?null:h("span",{class:"kc",text:s.k}),how?h("span",{class:"gh",text:how}):null),
-      h("span",{class:"nm",text:s.i}),tip?h("span",{class:"gtip",text:tip}):null)); });
+      h("div",{class:"gtx"},h("span",{class:"nm",text:s.i}),tip?h("span",{class:"gtip",text:tip}):null))); });
   return ol; }
 function openGuide(id){
   const c=getCombo(id); if(!c) return; const dlg=$("#guide");
@@ -1928,11 +1936,11 @@ function openGuide(id){
     h("div",{class:"g-head"},iconStack(c.u.length?c.u:[c.a],"lg"),h("div",{style:"min-width:0;flex:1"},h("div",{class:"label",text:c.cat==="community"?"Community combo":CAT_LABEL[c.cat]+" combo · "+c.a}),h("h2",{style:"font-size:1.75rem;line-height:1.1",text:title(c)}),
       h("div",{class:"row",style:"margin-top:8px"},diffPill(c.d,c.dr),h("span",{class:"small muted",text:c.len+" inputs"}),claims(c))),
       h("button",{class:"btn small",onclick:()=>dlg.close(),"aria-label":"Close guide"},"Close")),
-    h("div",{class:"g-body"},
+    h("div",{class:"g-body"+(c.len>8?" two":"")},
       c.fs?h("div",{class:"g-warn"},h("b",{text:c.fs==="old"?"May not work now. ":"Might be outdated. "}),c.why.join(" ")):null,
       guideSteps(c),
       c.rw?h("p",{class:"small muted",style:"margin:0",text:"As the author wrote it: "+c.t}):null,
-      know.length?h("ul",{class:"g-know","aria-label":"Good to know"},know.map(x=>h("li",{text:x}))):null,
+      h("div",{class:"g-side"},know.length?h("ul",{class:"g-know","aria-label":"Good to know"},know.map(x=>h("li",{text:x}))):null,
       h("div",{class:"g-acts"},
         c.video?h("a",{class:"btn primary",href:safeUrl(c.video),target:"_blank",rel:"noopener noreferrer"},ic("play"),"Watch the video")
           :h("a",{class:"btn primary",href:"https://www.youtube.com/results?search_query="+q,target:"_blank",rel:"noopener noreferrer"},ic("play"),"Find a video"),
@@ -1955,7 +1963,7 @@ function openGuide(id){
           c.n?h("p",{class:"small",style:"margin:0;overflow-wrap:anywhere",text:c.n}):null,
           h("div",{class:"row"},c.by?h("span",{class:"small muted",text:"By "+c.by}):null,
             c.web?h("a",{class:"btn small",href:safeUrl(c.web[1]),target:"_blank",rel:"noopener noreferrer"},"Source: "+c.web[0]):c.cat!=="community"?h("a",{class:"btn small",href:wiki,target:"_blank",rel:"noopener noreferrer"},"Wiki combo page"):null,
-            h("button",{class:"btn small",onclick:()=>{S.hubRef=c.id;dlg.close();goTo("#hub","hub-compose");}},"Discuss in Hub")))))));
+            h("button",{class:"btn small",onclick:()=>{S.hubRef=c.id;dlg.close();goTo("#hub","hub-compose");}},"Discuss in Hub"))))))));
   if(!dlg.open) dlg.showModal(); dlg.scrollTop=0;
 }
 
