@@ -232,23 +232,54 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .bigstat{font-family:var(--display);font-size:2rem;font-weight:700;line-height:1}
 
 /* guide dialog */
-dialog.guide{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--surface);color:var(--ink);width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog.guide{border:1px solid var(--line);border-radius:14px;padding:0;background:var(--surface);color:var(--ink);width:min(1180px,calc(100vw/var(--z) - 24px));max-width:none;max-height:calc(100dvh - 24px)}
 dialog.guide::backdrop{background:rgba(5,14,22,.55)}
 .g-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;align-items:flex-start;position:sticky;top:0;background:var(--surface);z-index:1}
 .g-body{padding:16px 20px 22px;display:flex;flex-direction:column;gap:18px}
-ol.walk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;counter-reset:s}
-ol.walk li{display:grid;grid-template-columns:34px 46px 1fr;gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--line)}
-ol.walk li:last-child{border-bottom:0}
-ol.walk li.alt{grid-template-columns:1fr;font-family:var(--display);font-weight:600;color:var(--gold);font-size:.86rem;letter-spacing:.06em;text-transform:uppercase}
-ol.walk .n{font-family:var(--mono);color:var(--muted);font-size:.8rem;padding-top:4px}
-ol.walk .what{font-size:.9rem}
-ol.walk .what b{font-weight:600}
-ol.walk .how{font-size:.8rem;color:var(--muted)}
+.g-warn{font-size:.84rem;border-radius:8px;padding:8px 12px;background:var(--sunk);border-left:4px solid var(--coral)}
+.gsteps{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-width:0;align-content:start}
+.gstep{display:grid;grid-template-columns:22px 52px auto minmax(0,1fr);gap:0 14px;align-items:center;padding:3px 14px;min-height:56px;border-left:5px solid var(--c);border-radius:12px;background:var(--sunk)}
+.gstep .no{font-family:var(--blocky);font-size:.8rem;color:var(--muted)}
+.gstep .ico,.gstep .aglyph{width:50px;height:50px}
+.gstep .aglyph{display:grid;place-items:center;border-radius:50%;background:var(--surface);font-family:var(--blocky);font-size:1.3rem;color:var(--ability)}
+.gstep .gk{display:flex;align-items:center;gap:8px}
+.gstep .gk .kc{font-size:1.5rem;font-weight:700;min-width:48px;height:46px;border-radius:10px;display:inline-grid;place-items:center}
+.gstep .gh{font-weight:700;font-size:.9rem;color:var(--coral);text-transform:uppercase;letter-spacing:.04em}
+.gstep .gtx{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-width:0}
+.gstep .nm{font-size:1.08rem;font-weight:600;line-height:1.15}
+.gstep .gtip{font-size:.95rem;font-weight:600;line-height:1.25;background:color-mix(in srgb,var(--gold) 20%,var(--surface));border-radius:8px;padding:5px 10px;overflow-wrap:anywhere}
+.gor{align-self:center;font-family:var(--script);color:var(--coral)}
+.g-side{display:flex;flex-direction:column;gap:14px;min-width:0}
+/* small arrow at the bottom while there are more moves below */
+.g-down{position:sticky;bottom:10px;z-index:2;display:grid;place-items:center;width:40px;height:40px;margin:-40px auto 0;padding:0;border:0;border-radius:50%;background:var(--accent);color:var(--surface);font-size:1.3rem;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);animation:gdown 1.4s ease-in-out infinite}
+.g-down[hidden]{display:none}
+@keyframes gdown{50%{transform:translateY(5px)}}
+@media (prefers-reduced-motion:reduce){.g-down{animation:none}}
+/* computers: moves in one list, buttons beside it and always in view */
+@media (min-width:1000px){
+  .g-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px 24px}
+  .g-body>*{grid-column:1/-1}.g-body>.gsteps{grid-column:1}.g-body>.g-side{grid-column:2;position:sticky;top:130px;align-self:start}
+  .g-more{flex-direction:column}
+  .g-acts .btn{flex:1 1 40%;justify-content:center}
+  .g-down{margin-left:calc(50% - 182px)}
+}
+.g-know{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 8px}
+.g-know li{font-size:.82rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line);overflow-wrap:anywhere}
+.g-acts{display:flex;flex-wrap:wrap;gap:8px}
+.g-more{display:flex;flex-wrap:wrap;gap:0 24px;border-top:1px solid var(--line);padding-top:6px}
+.g-fold summary{cursor:pointer;font-weight:600;font-size:.86rem;color:var(--accent);padding:6px 0}
+.g-fold[open]{flex-basis:100%;order:1;padding-bottom:10px}
+@media (max-width:620px){
+  .g-head{padding:12px 14px 10px}.g-head .istack{display:none}.g-body{padding:12px 14px 16px;gap:12px}
+  .g-head h2{font-size:1.25rem!important}.gsteps{gap:8px}.g-down{width:36px;height:36px;margin:-36px 20px 0 auto}
+  .gstep{grid-template-columns:18px 34px auto minmax(0,1fr);gap:0 8px;padding:6px 10px;min-height:0;border-left-width:4px;border-radius:10px}
+  .gstep .ico,.gstep .aglyph{width:34px;height:34px}.gstep .gk .kc{font-size:1.1rem;min-width:34px;height:32px;border-radius:8px}
+  .gstep .nm{font-size:.9rem}.gstep .gtip{font-size:.84rem;padding:4px 8px}
+}
 .timeline{display:flex;flex-direction:column;gap:4px}
 .tl-row{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center;font-size:.78rem}
 .tl-track{position:relative;height:14px;background:var(--sunk);border-radius:4px}
 .tl-bar{position:absolute;top:2px;height:10px;border-radius:3px;background:var(--c);opacity:.85}
-.quote{font-size:.86rem;background:var(--sunk);border-radius:8px;padding:10px 12px;border-left:3px solid var(--line);overflow-wrap:anywhere}
 .stars{display:flex;gap:4px}
 .stars button{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:var(--sunk);cursor:pointer;font-family:var(--mono);font-size:.8rem}
 .stars button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--surface)}
@@ -318,7 +349,6 @@ header.hud.scrolled .hud-top{padding-block:6px}
 .rank{font-size:1.15rem;font-family:var(--mono);color:var(--muted);padding-top:10px}
 .card{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .28s}
 .card:hover{transform:translateY(-3px);box-shadow:0 20px 38px -26px rgba(6,28,44,.55);border-color:var(--accent)}
-ol.walk .what{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .kc.keybtn{transition:transform .08s,border-bottom-width .08s,border-color .2s}
 .kc.keybtn:active{transform:translateY(2px);border-bottom-width:1px}
 .meter b{transition:width .7s cubic-bezier(.2,.8,.2,1)}
@@ -463,8 +493,6 @@ footer{padding-block:36px 40px;background:var(--surface)}
 .sbox .aglyph{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--surface);font-family:var(--blocky);font-size:1.3rem;color:var(--ability)}
 .sarrow{flex:none;color:var(--muted);display:grid;place-items:center}
 .sor{flex:none;font-family:var(--script);color:var(--coral);font-size:1.1rem;padding:0 6px}
-details.walkd summary{cursor:pointer;font-weight:600;font-size:.9rem;color:var(--accent);padding:6px 0;list-style-position:inside}
-details.walkd[open] summary{margin-bottom:6px}
 
 /* spotlight */
 .spot{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.4fr);gap:28px;align-items:center;padding:30px;border-radius:20px;border:1px solid var(--line);background:radial-gradient(70% 110% at 0% 0%,color-mix(in srgb,var(--gold) 16%,transparent),transparent 60%),var(--surface)}
@@ -777,7 +805,7 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 :root[data-theme="dark"] :is(.step,.marquee-track a,.istack,.crow) .ico{filter:drop-shadow(0 0 1px rgba(230,240,248,.75)) drop-shadow(0 0 5px rgba(160,200,230,.3))}
 :root[data-theme="dark"] .istack .ico{background:#263f55}
 
-@media (max-width:520px){.grid2{grid-template-columns:1fr}.prow .who{width:100%}ol.walk li{grid-template-columns:26px 40px 1fr}.tl-row{grid-template-columns:96px 1fr}}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}.prow .who{width:100%}.tl-row{grid-template-columns:96px 1fr}}
 
 /* ===== simpler filter panel ===== */
 .fpanel{gap:14px}
@@ -1938,17 +1966,19 @@ function viewRankings(){
 }
 
 /* ---------- guide dialog ---------- */
+addEventListener("resize",()=>{ const d=$("#guide"); if(d.open&&d.onscroll) d.onscroll(); });
+const ABILITY_HOW={"Flash Step":"Press Q to dash toward the target","Air Jump":"Press Space in the air","Dash":"Dash to move","Race V3":"Press T to use your race ability","Race V4":"Press Y to awaken your race","Any Stun":"Open with any move that stuns"};
+/* One card per step, with the author's tip on the step it belongs to (s.tip, written by tools/build_guides.py). */
+function guideSteps(c){ let n=0; const ol=h("ol",{class:"gsteps"});
+  c.s.forEach(s=>{ if(s.k==="OR"){ n=0; ol.append(h("li",{class:"gor",text:"or"})); return; } n++;
+    const k=catOf(s.i), isA=k==="ability", cd=!isA&&s.k!=="M1"?measured(s.i,s.k,"cooldown"):null, raw=s.tip||(c.cat==="community"?s.n:""), how=s.h||(/^(hold|tap)$/i.test(raw)?raw:""), tip=how===raw?"":raw;
+    ol.append(h("li",{class:"gstep c-"+k,title:isA?ABILITY_HOW[s.i]||s.i:s.i+" "+s.k+(cd?" · cooldown "+cd.value+"s":"")},
+      h("span",{class:"no",text:n}),isA?h("span",{class:"aglyph",text:ABILITY_KEY[s.i]||"·"}):icon(s.i,"ico"),
+      h("span",{class:"gk"},isA?null:h("span",{class:"kc",text:s.k}),how?h("span",{class:"gh",text:how}):null),
+      h("div",{class:"gtx"},h("span",{class:"nm",text:s.i}),tip?h("span",{class:"gtip",text:tip}):null))); });
+  return ol; }
 function openGuide(id){
   const c=getCombo(id); if(!c) return; const dlg=$("#guide");
-  const steps=c.s; let n=0;
-  const walk=h("ol",{class:"walk"},steps.map(s=>{ if(s.k==="OR") {n=0;return h("li",{class:"alt",text:"Alternative route"});}
-    n++; const cat=catOf(s.i); const isA=cat==="ability";
-    const cd=!isA&&s.k!=="M1"?measured(s.i,s.k,"cooldown"):null;
-    const how=isA?{"Flash Step":"Press Q to dash toward the target and close the gap.","Air Jump":"Press Space while airborne to stay in the air.","Dash":"Dash to reposition.","Race V3":"Press T to use your race ability (V3).","Race V4":"Press Y to awaken your race (V4).","Any Stun":"Open with any move that stuns."}[s.i]
-      :(s.k==="M1"?"Click to basic-attack with "+s.i+".":"Equip "+s.i+", then press "+s.k+(s.h==="hold"?" and hold it before releasing.":"."));
-    return h("li",null,h("span",{class:"n",text:String(n).padStart(2,"0")}),h("span",{class:"kc",text:isA?(ABILITY_KEY[s.i]||"·"):s.k}),
-      h("div",null,h("div",{class:"what"},isA?null:icon(s.i,"ico xs"),h("b",{text:s.i}),isA?"":" · "+(CAT_LABEL[cat]||"")),h("div",{class:"how",text:how+(s.n?" Tip: "+s.n:"")+(cd?" Verified cooldown: "+cd.value+"s.":"")})));
-  }));
   const sim=similar(c.s,3,c.id);
   const g=S.agg.get(c.id), mine=myRating(c.id);
   const vals={e:mine?mine.e:0,r:mine?mine.r:0,d:mine?mine.d:0};
@@ -1956,40 +1986,45 @@ function openGuide(id){
   const can=!!(S.db&&S.uid);
   const q=encodeURIComponent("blox fruits "+(c.u.slice(0,4).join(" ")||c.a)+" combo");
   const wiki="https://blox-fruits.fandom.com/wiki/"+encodeURIComponent((c.src||c.a).replace(/ /g,"_"))+"/Combos";
+  const said=(c.g||[]).join(" ");
+  const know=[...(c.st||[]).length?[c.st.join(" / ")+" stats"]:[],...(c.race||[]).filter(r=>!said.includes(r)).map(r=>r+" race"),
+    ...c.fr&&!c.u.includes(c.fr)?["Fruit: "+c.fr]:[],...(c.g||[]),...!c.g&&c.cat==="community"&&c.n?[c.n]:[]];
+  const fold=(t,body)=>h("details",{class:"g-fold",name:"g-fold"},h("summary",{text:t}),body);
   dlg.replaceChildren(
     h("div",{class:"g-head"},iconStack(c.u.length?c.u:[c.a],"lg"),h("div",{style:"min-width:0;flex:1"},h("div",{class:"label",text:c.cat==="community"?"Community combo":CAT_LABEL[c.cat]+" combo · "+c.a}),h("h2",{style:"font-size:1.75rem;line-height:1.1",text:title(c)}),
       h("div",{class:"row",style:"margin-top:8px"},diffPill(c.d,c.dr),h("span",{class:"small muted",text:c.len+" inputs"}),claims(c))),
       h("button",{class:"btn small",onclick:()=>dlg.close(),"aria-label":"Close guide"},"Close")),
     h("div",{class:"g-body"},
-      c.fs?h("div",{class:"notice small"},h("b",{text:c.fs==="old"?"Written before a rework. ":"Might be outdated. "}),c.why.join(" ")+(c.fs==="old"?" The keys are the same but the moves changed, so this may not work now.":""+(c.why.some(w=>/ was /.test(w))?" We couldn't confirm whether this combo was written before or after it.":" Try it in the game before you rely on it."))):null,
-      h("div",{class:"row"},c.u.map(itemTag),c.race?c.race.map(r=>h("span",{class:"tag",text:r+" race"})):null,c.st?c.st.map(s=>h("span",{class:"tag",text:s+" main"})):null,c.fr&&!c.u.includes(c.fr)?h("span",{class:"tag",text:"Fruit: "+c.fr}):null),
-      bigStrip(c.s),h("details",{class:"walkd"},h("summary",{text:"Full breakdown: keys, holds and tips"}),walk),
-      c.n?h("div",null,h("span",{class:"label",text:"Author's notes"}),h("div",{class:"quote",text:c.n})):null,
-      h("div",null,h("span",{class:"label",text:"Original combo text"}),h("div",{class:"quote",text:c.t})),
-      h("div",{class:"notice small",text:"Before you commit: make sure the opener stuns. If they have Instinct up, burn it with a cheap move first."}),
-      h("div",null,h("span",{class:"label",text:"Tutorials & source"}),h("div",{class:"row"},
-        c.video?h("a",{class:"btn primary small",href:c.video,target:"_blank",rel:"noopener noreferrer"},"Author's video"):null,
-        h("a",{class:"btn small",href:"https://www.youtube.com/results?search_query="+q,target:"_blank",rel:"noopener noreferrer"},"Search YouTube tutorials"),
-        c.web?h("a",{class:"btn small",href:safeUrl(c.web[1]),target:"_blank",rel:"noopener noreferrer"},"Source: "+c.web[0]):c.cat!=="community"?h("a",{class:"btn small",href:wiki,target:"_blank",rel:"noopener noreferrer"},"Wiki combo page"):null),
-        h("p",{class:"small muted",style:"margin:6px 0 0",text:c.video?"These close variants share most of the same inputs.":"No video of this exact one? These close variants share most of the same inputs, so a tutorial for one gets you most of the way."})),
-      sim.length?h("div",{class:"stack"},sim.map(x=>{ const A=new Set(c.s.map(keyOf)),B=new Set(x.c.s.map(keyOf)); const add=[...B].filter(k=>!A.has(k)&&!k.startsWith("— ")).slice(0,4), drop=[...A].filter(k=>!B.has(k)&&!k.startsWith("— ")).slice(0,4);
-        return h("div",{class:"row",style:"justify-content:space-between;border-top:1px solid var(--line);padding-top:8px"},h("div",{style:"flex:1;min-width:0"},h("div",{style:"font-weight:600",text:title(x.c)+" · "+Math.round(x.j*100)+"% shared"}),
-          h("div",{class:"small muted",text:(add.length?"Adds "+add.join(", "):"")+(add.length&&drop.length?" · ":"")+(drop.length?"Skips "+drop.join(", "):"")})),h("button",{class:"btn small",onclick:()=>openGuide(x.c.id)},"Open")); })):null,
-      h("div",{class:"panel stack",style:"background:var(--sunk)"},h("h3",{text:"Rate this combo"}),
-        g?h("p",{class:"small muted",style:"margin:0",text:"Community: effectiveness "+g.ae.toFixed(1)+", reliability "+g.ar.toFixed(1)+", difficulty "+g.ad.toFixed(1)+" from "+g.n+" player"+(g.n>1?"s":"")+"."}):h("p",{class:"small muted",style:"margin:0",text:"No ratings yet."}),
-        h("div",{class:"rate-grid"},h("span",{text:"Effectiveness"}),stars("e"),h("span",{text:"Reliability"}),stars("r"),h("span",{text:"Difficulty"}),stars("d")),
-        h("div",{class:"row"},h("button",{class:"btn primary small",disabled:!can,onclick:async()=>{ if(!vals.e||!vals.r||!vals.d){toast("Rate all three");return;}
-            const doc=S.ratings.get(S.uid)||{r:{}}; const r=Object.assign({},doc.r||{}); r[c.id]={e:vals.e,r:vals.r,d:vals.d,t:Date.now()};
-            try{ await S.db.doc("ratings/"+S.uid).set({r}); toast("Rating saved"); }catch(e){ toast("Couldn't save rating: "+(e&&e.message||"")); } }},mine?"Update rating":"Submit rating"),
-          !can?h("span",{class:"small muted"},h("button",{class:"linkish",type:"button",onclick:()=>window.bcfLogin&&window.bcfLogin()},"Log in")," to rate."):null)),
-      h("div",{class:"row"},
-        h("button",{class:"btn primary",onclick:()=>{S.builder.steps=c.s.filter(s=>s.k!=="OR").map(s=>({i:nowItem(s.i),k:s.k,h:s.h}));
-          for(const i of c.u){const k=catOf(i); if(k in S.builder.loadout) S.builder.loadout[k]=nowItem(i);} persistBuilder(); dlg.close(); goTo("#builder","builder-start");}},"Open in Builder"),
-        h("button",{class:"btn",onclick:()=>{like(c.id);}},ic("heart"),S.profile.likes.includes(c.id)?"Liked":"Like"),
+      c.fs?h("div",{class:"g-warn"},h("b",{text:c.fs==="old"?"May not work now. ":"Might be outdated. "}),c.why.join(" ")):null,
+      guideSteps(c),
+      c.rw?h("p",{class:"small muted",style:"margin:0",text:"As the author wrote it: "+c.t}):null,
+      h("div",{class:"g-side"},know.length?h("ul",{class:"g-know","aria-label":"Good to know"},know.map(x=>h("li",{text:x}))):null,
+      h("div",{class:"g-acts"},
+        c.video?h("a",{class:"btn primary",href:safeUrl(c.video),target:"_blank",rel:"noopener noreferrer"},ic("play"),"Watch the video")
+          :h("a",{class:"btn primary",href:"https://www.youtube.com/results?search_query="+q,target:"_blank",rel:"noopener noreferrer"},ic("play"),"Find a video"),
         h("button",{class:"btn",onclick:()=>{saveFav(c.id);}},ic("bookmark"),S.profile.saved.includes(c.id)?"Saved":"Save"),
-        h("button",{class:"btn ghost",onclick:()=>{S.hubRef=c.id;dlg.close();goTo("#hub","hub-compose");}},"Discuss in Hub")),
-      c.by?h("p",{class:"small muted",style:"margin:0",text:"Credited to "+c.by+" on the source page."}):null));
-  if(!dlg.open) dlg.showModal(); dlg.scrollTop=0;
+        h("button",{class:"btn",onclick:()=>{like(c.id);}},ic("heart"),S.profile.likes.includes(c.id)?"Liked":"Like"),
+        h("button",{class:"btn",onclick:()=>{S.builder.steps=c.s.filter(s=>s.k!=="OR").map(s=>({i:nowItem(s.i),k:s.k,h:s.h}));
+          for(const i of c.u){const k=catOf(i); if(k in S.builder.loadout) S.builder.loadout[k]=nowItem(i);} persistBuilder(); dlg.close(); goTo("#builder","builder-start");}},"Open in Builder")),
+      h("div",{class:"g-more"},
+        sim.length?fold("Similar combos",h("div",{class:"stack"},sim.map(x=>{ const A=new Set(c.s.map(keyOf)),B=new Set(x.c.s.map(keyOf)); const add=[...B].filter(k=>!A.has(k)&&!k.startsWith("— ")).slice(0,4), drop=[...A].filter(k=>!B.has(k)&&!k.startsWith("— ")).slice(0,4);
+          return h("div",{class:"row",style:"justify-content:space-between"},h("div",{style:"flex:1;min-width:0"},h("div",{style:"font-weight:600",text:title(x.c)}),
+            h("div",{class:"small muted",text:(add.length?"Adds "+add.join(", "):"")+(add.length&&drop.length?" · ":"")+(drop.length?"Skips "+drop.join(", "):"")})),h("button",{class:"btn small",onclick:()=>openGuide(x.c.id)},"Open")); }))):null,
+        fold(g?"Rate this combo · ★ "+g.ae.toFixed(1)+" ("+g.n+")":"Rate this combo",h("div",{class:"stack"},
+          g?h("p",{class:"small muted",style:"margin:0",text:"Community: effectiveness "+g.ae.toFixed(1)+", reliability "+g.ar.toFixed(1)+", difficulty "+g.ad.toFixed(1)+" from "+g.n+" player"+(g.n>1?"s":"")+"."}):null,
+          h("div",{class:"rate-grid"},h("span",{text:"Effectiveness"}),stars("e"),h("span",{text:"Reliability"}),stars("r"),h("span",{text:"Difficulty"}),stars("d")),
+          h("div",{class:"row"},h("button",{class:"btn primary small",disabled:!can,onclick:async()=>{ if(!vals.e||!vals.r||!vals.d){toast("Rate all three");return;}
+              const doc=S.ratings.get(S.uid)||{r:{}}; const r=Object.assign({},doc.r||{}); r[c.id]={e:vals.e,r:vals.r,d:vals.d,t:Date.now()};
+              try{ await S.db.doc("ratings/"+S.uid).set({r}); toast("Rating saved"); }catch(e){ toast("Couldn't save rating: "+(e&&e.message||"")); } }},mine?"Update rating":"Submit rating"),
+            !can?h("span",{class:"small muted"},h("button",{class:"linkish",type:"button",onclick:()=>window.bcfLogin&&window.bcfLogin()},"Log in")," to rate."):null))),
+        fold(c.n?"Author's full note and source":"Source",h("div",{class:"stack"},
+          c.n?h("p",{class:"small",style:"margin:0;overflow-wrap:anywhere",text:c.n}):null,
+          h("div",{class:"row"},c.by?h("span",{class:"small muted",text:"By "+c.by}):null,
+            c.web?h("a",{class:"btn small",href:safeUrl(c.web[1]),target:"_blank",rel:"noopener noreferrer"},"Source: "+c.web[0]):c.cat!=="community"?h("a",{class:"btn small",href:wiki,target:"_blank",rel:"noopener noreferrer"},"Wiki combo page"):null,
+            h("button",{class:"btn small",onclick:()=>{S.hubRef=c.id;dlg.close();goTo("#hub","hub-compose");}},"Discuss in Hub"))))))),
+    h("button",{class:"g-down",type:"button",hidden:true,"aria-label":"More moves below",onclick:()=>dlg.scrollBy({top:dlg.clientHeight*.6,behavior:"smooth"})},"↓"));
+  dlg.onscroll=()=>{ const last=dlg.querySelector(".gsteps")?.lastElementChild, d=dlg.querySelector(".g-down"); if(last&&d) d.hidden=last.getBoundingClientRect().bottom<=dlg.getBoundingClientRect().bottom+4; };
+  if(!dlg.open) dlg.showModal(); dlg.scrollTop=0; dlg.onscroll();
 }
 
 /* ---------- community connection ---------- */
