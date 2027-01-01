@@ -871,15 +871,12 @@ dialog.auth{width:min(780px,calc(100vw - 24px))}
 .fband-art .ico{width:66px;height:66px}
 html.calm .fband-art span{animation:none}
 .fphone{display:none}
-.fpanel .grid2:has(> .pickwrap){gap:8px}
-.fpanel .pick{min-height:54px;padding-block:5px}
-.fpanel .pick .pi{width:42px;height:42px}.fpanel .pick .pi .ico{width:38px;height:38px}
-.newbox{margin-top:36px}
 @media (max-width:860px){
+  .newbox{margin-top:36px}
   .fpanel>.fhead:first-child:not(:has(.freset)){display:none}
   .fphone{display:flex}.ffold:not(.open){display:none}
-  .fpanel .grid2:has(> .pickwrap){grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fpanel .pick{gap:8px}.fpanel .pick .pi{width:36px;height:36px}.fpanel .pick .pi .ico{width:32px;height:32px}
+  .fpanel .grid2:has(> .pickwrap){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fpanel .pick{gap:8px;min-height:54px;padding-block:5px}.fpanel .pick .pi{width:36px;height:36px}.fpanel .pick .pi .ico{width:32px;height:32px}
   .fpanel .pick .ps,.fpanel .pick .chev{display:none}.fpanel .pick .pn{font-size:.9rem}.fpanel .pick .pt{padding-right:0}
 }
 @media (max-width:620px){
@@ -1434,7 +1431,13 @@ function marquee(){
   const row2=()=>rest.map(([n,c])=>h("a",{href:"#item-"+slug(n)},icon(n,"ico sm"),n,h("small",{text:c})));
   return h("div",{class:"marquee"},h("div",{class:"marquee-track"},row(),row()),rest.length?h("div",{class:"marquee-track rev"},row2(),row2()):null);
 }
+/* Phones and small tablets get the finder first; computers keep the full front page. */
+const smallScreen=window.matchMedia("(max-width:860px)");
+smallScreen.addEventListener("change",()=>{ if(current()==="finder"&&$("#finderBody")){ S.lastKey=null; render(); } });
 function viewFinder(){
+  if(!smallScreen.matches) return h("section",null,hero(),marquee(),newPanel(),
+    h("div",{class:"view-head",id:"finder-start",style:"scroll-margin-top:130px"},headCopy("pick your poison","Combo","Finder","Your loadout in. Three combos out.")),
+    h("div",{id:"finderBody"},finderBody()),spotlight(),quickPicks(),byNumbers(),creators());
   const float=["Dragon","Dough","Cursed Dual Katana","Kitsune","Portal"].filter(n=>S.icons[n]);
   return h("section",null,
     h("div",{class:"fband",id:"finder-start"},
