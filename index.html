@@ -285,6 +285,12 @@ dialog.guide::backdrop{background:rgba(5,14,22,.55)}
 .stars button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--surface)}
 .rate-grid{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-size:.86rem}
 
+/* stats line on cards and at the top of the guide */
+.statline{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:.88rem;line-height:1.35}
+.statline .sk{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:5px;background:var(--accent);color:var(--surface)}
+.statline.none{font-size:.82rem;color:var(--muted)} .statline.none b{color:var(--ink);font-weight:600}
+.g-head .statline{margin-top:8px;font-size:1.02rem} .g-head .statline.none{font-size:.9rem}
+
 /* DNA */
 .dna-bars{display:flex;flex-direction:column;gap:12px}
 .dna-bar .top{display:flex;justify-content:space-between;font-size:.84rem}
@@ -1266,6 +1272,13 @@ function itemTag(i){ const c=catOf(i); return c==="ability"?h("span",{class:"tag
 function diffPill(d,raw){ const on=d==null?0:Math.round(d); return h("span",{class:"dmeter "+dcls(d),title:raw?("Author's label: "+raw):"Difficulty"},h("span",{class:"bars","aria-hidden":"true"},[1,2,3,4,5].map(i=>h("i",{class:i<=on?"on":null}))),DIFF_WORD(d)); }
 function claims(c){ const r=[]; if(c.fs) r.push(h("span",{class:"claim "+(c.fs==="old"?"c-old":"c-check"),title:c.why.join(" "),text:c.fs==="old"?"Before rework":"Might be outdated"})); if(c.os) r.push(h("span",{class:"claim",text:"One-shot claim"})); if(c.hb) r.push(h("span",{class:"claim",text:"30M bounty"})); if(c.uk) r.push(h("span",{class:"claim",text:"Unkentrickable"})); return r; }
 
+/* All written by tools/build_stats.py: c.sl the author's own stats, c.sg the likely stats (what authors of
+   similar combos chose), c.su the kinds of moves used when neither is clear. */
+function statLine(c){ if(c.sl) return h("div",{class:"statline",title:"Stats the author gave for this combo"},h("span",{class:"sk",text:"Stats"}),h("b",{text:c.sl}));
+  const u=c.su||[];
+  return h("div",{class:"statline none"},c.sg?h("span",{title:"What authors of similar combos use"},"Likely stats: ",h("b",{text:c.sg})):null,h("span",{text:"Author didn't give stats"}),
+    u.length?h("span",null,"Uses: ",h("b",{text:(u.length>1?u.slice(0,-1).join(", ")+" and "+u[u.length-1]:u[0])+" moves"})):null); }
+
 function comboCard(c,opt={}){
   const liked=S.profile.likes.includes(c.id), saved=S.profile.saved.includes(c.id);
   const g=S.agg.get(c.id);
@@ -1277,6 +1290,7 @@ function comboCard(c,opt={}){
         h("div",{class:"card-title",text:title(c)}),
         h("div",{class:"card-sub"},(c.cat==="community"?"Player-made":c.src+" combos")+" · "+c.len+" inputs"+(c.by?" · "+c.by:""), g?" · ★ "+g.ae.toFixed(1)+" ("+g.n+")":"")),
       diffPill(c.d,c.dr)),
+    statLine(c),
     stepsRow(c.s),
     (claims(c).length?h("div",{class:"row"},claims(c)):null),
     opt.why&&opt.why.length?h("ul",{class:"reasons"},opt.why.slice(0,4).map(w=>h("li",{text:w}))):null,
@@ -1997,12 +2011,12 @@ function openGuide(id){
   const q=encodeURIComponent("blox fruits "+(c.u.slice(0,4).join(" ")||c.a)+" combo");
   const wiki="https://blox-fruits.fandom.com/wiki/"+encodeURIComponent((c.src||c.a).replace(/ /g,"_"))+"/Combos";
   const said=(c.g||[]).join(" ");
-  const know=[...(c.st||[]).length?[c.st.join(" / ")+" stats"]:[],...(c.race||[]).filter(r=>!said.includes(r)).map(r=>r+" race"),
+  const know=[...(c.race||[]).filter(r=>!said.includes(r)).map(r=>r+" race"),
     ...c.fr&&!c.u.includes(c.fr)?["Fruit: "+c.fr]:[],...(c.g||[]),...!c.g&&c.cat==="community"&&c.n?[c.n]:[]];
   const fold=(t,body)=>h("details",{class:"g-fold",name:"g-fold"},h("summary",{text:t}),body);
   dlg.replaceChildren(
     h("div",{class:"g-head"},iconStack(c.u.length?c.u:[c.a],"lg"),h("div",{style:"min-width:0;flex:1"},h("div",{class:"label",text:c.cat==="community"?"Community combo":CAT_LABEL[c.cat]+" combo · "+c.a}),h("h2",{style:"font-size:1.75rem;line-height:1.1",text:title(c)}),
-      h("div",{class:"row",style:"margin-top:8px"},diffPill(c.d,c.dr),h("span",{class:"small muted",text:c.len+" inputs"}),claims(c))),
+      h("div",{class:"row",style:"margin-top:8px"},diffPill(c.d,c.dr),h("span",{class:"small muted",text:c.len+" inputs"}),claims(c)),statLine(c)),
       h("button",{class:"btn small",onclick:()=>dlg.close(),"aria-label":"Close guide"},"Close")),
     h("div",{class:"g-body"},
       c.fs?h("div",{class:"g-warn"},h("b",{text:c.fs==="old"?"May not work now. ":"Might be outdated. "}),c.why.join(" ")):null,
