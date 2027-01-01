@@ -200,6 +200,15 @@ class Site:
         hold = " hold" if s.get("h") == "hold" else ""
         return f'<span class="step c-{c}{hold}"><kbd>{esc(key)}</kbd>{ico}<span>{esc(s["i"])}</span></span>'
 
+    def stat_line(self, c):
+        """Same line as statLine() in index.html: the author's stats, or the kinds of moves used."""
+        if c.get("sl"):
+            return f'<p class="sub">Stats: <b>{esc(c["sl"])}</b></p>'
+        kinds = {self.cat.get(s["i"]) for s in c["s"] if s["k"] != "OR"}
+        u = [n for k, n in (("style", "Melee"), ("sword", "Sword"), ("gun", "Gun"), ("fruit", "Fruit")) if k in kinds]
+        uses = ". Uses " + (", ".join(u[:-1]) + " and " + u[-1] if len(u) > 1 else u[0]) + " moves" if u else ""
+        return f'<p class="sub">Author didn\'t give stats{uses}</p>'
+
     def combo_card(self, c, i, up):
         items = c["u"] or [c["a"]]
         title = " · ".join(items)
@@ -208,8 +217,6 @@ class Site:
             claims.append("One-shot potential")
         if c.get("race"):
             claims.append("Race: " + ", ".join(c["race"]))
-        if c.get("st"):
-            claims.append("Stats: " + ", ".join(c["st"]))
         if c.get("air"):
             claims.append("Air combo")
         tags = "".join(f'<span class="claim">{esc(x)}</span>' for x in claims)
@@ -223,6 +230,7 @@ class Site:
         return f"""<article class="card" style="--i:{i}">
   <div class="card-head"><h3>{esc(title)}</h3><span class="diff d-{lvl}">{esc(diff_word(d))}</span></div>
   <p class="sub">{c['len']} inputs{by}</p>
+  {self.stat_line(c)}
   <div class="steps" aria-label="Inputs in order">{steps}</div>
   {('<div class="claims">' + tags + '</div>') if tags else ''}
   {note}
