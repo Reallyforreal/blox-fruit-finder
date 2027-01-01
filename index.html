@@ -850,6 +850,48 @@ dialog.auth{width:min(780px,calc(100vw - 24px))}
   dialog.guide{max-height:calc(100dvh/var(--z) - 24px)}
   dialog.picker{max-height:min(760px,calc(100dvh/var(--z) - 24px))}
 }
+
+/* ===== simpler home page: finder first, one-line header ===== */
+.hud-top,header.hud.scrolled .hud-top{flex-wrap:nowrap;padding-block:0;min-height:56px}
+.hud-top nav.tabs{align-self:stretch;align-items:center;margin-left:14px}
+.hud-top nav.tabs a{padding:16px 14px}
+.hud-meta{flex-wrap:nowrap}
+.gear{position:relative}
+.gear summary{list-style:none;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.gear summary::-webkit-details-marker{display:none}
+.gear summary .svgi{width:18px;height:18px}
+.gear-body{position:absolute;right:0;top:44px;z-index:30;display:grid;gap:8px;width:190px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -16px rgba(4,20,32,.6)}
+.fband{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 24px;margin-bottom:14px;border-radius:18px;color:#f2f8fb;background:radial-gradient(circle at 78% 0,#1d7f86,transparent 55%),linear-gradient(100deg,#0e4a68,#0b2f4c)}
+.fband h2{font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.1}
+.fband h2 em{font-style:normal;font-family:var(--blocky);font-weight:400;background:linear-gradient(92deg,#f6c650,#ff8a5c 70%,#ff6b8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fband p{margin:4px 0 0;color:#cfe3ec}
+.fband-site{display:none}
+.fband-art{display:flex;gap:18px;flex:none}
+.fband-art span{animation:floaty 4s ease-in-out infinite;animation-delay:calc(var(--i)*-.8s)}
+.fband-art .ico{width:66px;height:66px}
+html.calm .fband-art span{animation:none}
+.fphone{display:none}
+.fpanel .grid2:has(> .pickwrap){gap:8px}
+.fpanel .pick{min-height:54px;padding-block:5px}
+.fpanel .pick .pi{width:42px;height:42px}.fpanel .pick .pi .ico{width:38px;height:38px}
+.newbox{margin-top:36px}
+@media (max-width:860px){
+  .fpanel>.fhead:first-child:not(:has(.freset)){display:none}
+  .fphone{display:flex}.ffold:not(.open){display:none}
+  .fpanel .grid2:has(> .pickwrap){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fpanel .pick{gap:8px}.fpanel .pick .pi{width:36px;height:36px}.fpanel .pick .pi .ico{width:32px;height:32px}
+  .fpanel .pick .ps,.fpanel .pick .chev{display:none}.fpanel .pick .pn{font-size:.9rem}.fpanel .pick .pt{padding-right:0}
+}
+@media (max-width:620px){
+  .hud-top,header.hud.scrolled .hud-top{gap:4px;min-height:52px}
+  .brand h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .hud-top nav.tabs{margin-left:0}.hud-top nav.tabs a{padding:15px 5px;font-size:.86rem}#acctBtn:has(img){font-size:0;gap:0;padding:4px}
+  .hud-meta{gap:6px}#acctBtn{padding:6px 7px;font-size:.76rem;white-space:nowrap}.brand-mark{width:28px;height:28px}
+  .gear summary{width:34px;height:34px}
+  .fband{padding:12px 16px}.fband-site{display:block;font-size:.74rem;font-weight:600;color:#f6c650}
+  .fband p{font-size:.88rem}
+  .fband-art span:nth-child(n+2){display:none}.fband-art .ico{width:58px;height:58px}
+}
 </style>
 </head>
 <body>
@@ -877,11 +919,14 @@ dialog.auth{width:min(780px,calc(100vw - 24px))}
         </svg>
         <h1>Blox <b>Combo</b> Finder</h1>
       </a>
-      <div class="hud-meta"><button class="btn small primary" id="acctBtn" type="button" hidden>Log in</button><button class="btn small ghost motion-btn" id="themeBtn" type="button" title="Switch colors: Auto follows the time of day">Theme: auto</button><button class="btn small ghost motion-btn" id="motionBtn" type="button" aria-pressed="true">Motion: on</button><span id="dbState"><span class="dot"></span> Connecting</span><span id="countState"></span></div>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#finder">Finder</a><a href="#arsenal">Items</a><a href="#builder">Builder</a><a href="#favorites">Saved</a><span class="tab-bar" aria-hidden="true"></span>
+      </nav>
+      <div class="hud-meta"><button class="btn small primary" id="acctBtn" type="button" hidden>Log in</button>
+        <details class="gear" id="gear"><summary aria-label="Settings" title="Settings"><svg class="svgi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"/></svg></summary>
+          <div class="gear-body"><button class="btn small ghost motion-btn" id="themeBtn" type="button" title="Switch colors: Auto follows the time of day">Theme: auto</button><button class="btn small ghost motion-btn" id="motionBtn" type="button" aria-pressed="true">Motion: on</button><span id="dbState"><span class="dot"></span> Connecting</span><span id="countState"></span></div>
+        </details></div>
     </div>
-    <nav class="tabs" aria-label="Sections">
-      <a href="#finder">Finder</a><a href="#arsenal">Arsenal</a><a href="#builder">Builder</a><a href="#dna">Combo DNA</a><a href="#lab">Testing Lab</a><a href="#favorites">Favorites</a><a href="#hub">Social Hub</a><a href="#rankings">Rankings</a><span class="tab-bar" aria-hidden="true"></span>
-    </nav>
   </div>
   <span class="progress" aria-hidden="true"></span>
 </header>
@@ -891,8 +936,8 @@ dialog.auth{width:min(780px,calc(100vw - 24px))}
 
 <footer><div class="wrap foot small muted">
   <div><b class="foot-brand">Blox Combo Finder</b><p>Combos for every build, written by the players who land them.</p></div>
-  <div><span class="label">Explore</span><a href="#finder">Finder</a><a href="#arsenal">Arsenal</a><a href="#builder">Builder</a><a href="#rankings">Rankings</a><a href="items/">All items</a></div>
-  <div><span class="label">Community</span><a href="#favorites">Favorites</a><a href="#lab">Testing Lab</a><a href="#hub">Social Hub</a><a href="#dna">Combo DNA</a></div>
+  <div><span class="label">Explore</span><a href="#finder">Finder</a><a href="#builder">Builder</a><a href="items/">All items</a></div>
+  <div><span class="label">Yours</span><a href="#favorites">Saved combos</a><a href="#dna">Combo DNA</a></div>
   <div><span class="label">Credits</span><p>Combo write-ups and item artwork come from Blox Fruits Wiki contributors (CC BY-SA). Combo authors are credited where they signed their work. Unofficial fan project, not affiliated with the game's developers or Roblox.</p></div>
 </div></footer>
 
@@ -1265,7 +1310,7 @@ let renderSeq=0;
 function moveTabBar(){ const a=document.querySelector('nav.tabs a[aria-current="page"]'), bar=document.querySelector(".tab-bar"); if(!a||!bar) return; bar.style.width=a.offsetWidth+"px"; bar.style.transform="translateX("+a.offsetLeft+"px)"; }
 async function render(){
   const v=current(), key=location.hash||"#finder", seq=++renderSeq;
-  const tab=v==="item"?"arsenal":v;
+  const tab=v==="item"?"arsenal":v==="dna"?"favorites":v;
   document.querySelectorAll("nav.tabs a").forEach(a=>a.setAttribute("aria-current",a.getAttribute("href")==="#"+tab?"page":"false"));
   moveTabBar();
   if(v==="finder"&&S.lastKey===key&&$("#finderBody")){ const fb=$("#finderBody"); fb.replaceChildren(finderBody()); reveal(fb); requestAnimationFrame(jumpNow); return; }
@@ -1390,9 +1435,12 @@ function marquee(){
   return h("div",{class:"marquee"},h("div",{class:"marquee-track"},row(),row()),rest.length?h("div",{class:"marquee-track rev"},row2(),row2()):null);
 }
 function viewFinder(){
-  return h("section",null,hero(),marquee(),newPanel(),
-    h("div",{class:"view-head",id:"finder-start",style:"scroll-margin-top:130px"},headCopy("pick your poison","Combo","Finder","Your loadout in. Three combos out.")),
-    h("div",{id:"finderBody"},finderBody()),spotlight(),quickPicks(),byNumbers(),creators());
+  const float=["Dragon","Dough","Cursed Dual Katana","Kitsune","Portal"].filter(n=>S.icons[n]);
+  return h("section",null,
+    h("div",{class:"fband",id:"finder-start"},
+      h("div",null,h("span",{class:"fband-site",text:"Blox Combo Finder"}),h("h2",null,"Find your ",h("em",{text:"combo"})),h("p",{text:"Pick what you use, see what fits."})),
+      h("div",{class:"fband-art","aria-hidden":"true"},float.map((n,i)=>h("span",{style:"--i:"+i},icon(n,"ico"))))),
+    h("div",{id:"finderBody"},finderBody()),newPanel(),spotlight(),quickPicks());
 }
 /* Items nobody has published a working combo for yet, such as brand new forms. */
 const ALIAS={"Dragon (North)":"north dragon northern dragon"};
@@ -1455,6 +1503,9 @@ function finderBody(){
   const controls=h("div",{class:"panel stack fpanel"},
     h("div",{class:"fhead"},h("h3",{text:"Your build"}),dirty?h("button",{class:"freset",type:"button",title:"Reset filters (keeps your build)",onclick:()=>upd(()=>Object.assign(F,{race:"",stat:"",awakened:false,target:2.5,prio:[],hb:false,mode:"close",dna:"on",must:"",old:false}))},fi("reset"),"Reset"):null),
     h("div",{class:"grid2"},CATS.map(c=>itemInput("f-"+c,c,F.loadout[c],v=>upd(()=>{if(F.must&&F.loadout[c]===F.must&&v!==F.must) F.must="";F.loadout[c]=v;})))),
+    h("button",{class:"fmore fphone",type:"button","aria-expanded":S.phoneF?"true":"false","aria-controls":"f-all",onclick:()=>{S.phoneF=!S.phoneF;render();}},
+      fi("sliders"),h("span",{text:"Filters"}),dirty?h("span",{class:"fbadge",text:"on"}):null,h("span",{class:"fchev"},fi("chev"))),
+    h("div",{class:"stack ffold"+(S.phoneF?" open":""),id:"f-all"},
     h("div",{class:"fgroup"},fhead("Match"),seg("f-mode",[["strict","Exact"],["close","1 swap"],["explore","Any"]],F.mode,v=>upd(()=>F.mode=v))),
     h("div",{class:"fgroup"},fhead("Difficulty",h("b",{class:"fword "+dcls(lvl),text:DIFF_WORD(F.target)})),
       h("div",{class:"dpick "+dcls(lvl),role:"group","aria-label":"Difficulty",id:"f-diff"},[1,2,3,4,5].map(n=>h("button",{type:"button",class:n<=lvl?"on":null,"aria-pressed":n===lvl?"true":"false","aria-label":DIFF_WORD(n),title:DIFF_WORD(n),style:"--n:"+n,onclick:()=>upd(()=>F.target=n)},h("i")))),
@@ -1473,7 +1524,7 @@ function finderBody(){
         tog(F.hb,"hb","30M only",()=>upd(()=>F.hb=!F.hb),"Only one-shot and bounty-hunting combos"),
         S.old.length?tog(F.old,"reset","Show outdated",()=>upd(()=>F.old=!F.old),"Also show combos written before a rework"):null),
       h("div",{class:"fgroup"},fhead("Combo DNA",h("span",{class:"fhint",text:D?"from "+D.n+" like"+(D.n>1?"s":""):"learns from your likes"})),seg("f-dna",[["on","My style"],["off","Off"],["flip","Surprise"]],F.dna,v=>upd(()=>F.dna=v)))
-    ):null
+    ):null)
   );
   S.moreAnim=false;
   const sig=shown.map(x=>x.c.id).join(",");
@@ -1567,7 +1618,7 @@ function viewArsenal(){
   const search=h("input",{id:"ars-q",type:"search",placeholder:"Search fruits, skins, swords, guns",autocomplete:"off",oninput:e=>{ const q=e.target.value.trim().toLowerCase(); grid.querySelectorAll(".tile").forEach(t=>{t.hidden=q?!t.dataset.name.includes(q):!!t.dataset.skin&&!skinTab;}); }});
   const counts=c=>c==="all"?S.cat.size-ABILITIES.length:S.catalog[c].length;
   return h("section",null,
-    h("div",{class:"view-head"},headCopy("every item, one place","The","Arsenal","Tap anything for its moves, partners and best combos.")),
+    h("div",{class:"view-head"},headCopy("every item, one place","All","Items","Tap anything for its moves, partners and best combos.")),
     cat==="all"?newPanel():null,
     cat==="all"?h("div",{class:"feat stagger"},items.slice(0,3).map((n,i)=>h("a",{class:"ftile",href:"#item-"+slug(n),style:"--c:var(--"+catOf(n)+");--i:"+i},h("span",{class:"frank",text:"#"+(i+1)}),icon(n,"ico"),
       h("div",{style:"min-width:0"},h("span",{class:"kind",text:i===0?"most comboed":CAT_LABEL[catOf(n)]}),h("b",{text:n}),h("span",{class:"fct"},h("strong",{text:(S.itemCount.get(n)||0).toLocaleString()})," combos"))))):null,
@@ -1810,9 +1861,9 @@ async function viewFavorites(){
     if(S.canEdit) card.querySelector(".card-foot").append(h("button",{class:"btn small ghost",onclick:()=>review("community",c.id,"hidden")},"Hide"));
     list.append(card); });
   return h("section",null,
-    h("div",{class:"view-head"},headCopy("made by players","Favorite","Combos","Built, validated and shared by the community."),
+    h("div",{class:"view-head"},headCopy("yours to keep","Saved","Combos","Combos you saved, and ones players shared."),
       seg("fav-sort",[["new","Newest"],["top","Top rated"]],S.favSort,v=>{S.favSort=v;render();})),
-    h("div",{class:"console"},myList,list));
+    h("div",{class:"console"},myList,list),h("div",{style:"margin-top:36px"},viewDNA()));
 }
 
 /* ----- Social hub ----- */
@@ -1973,6 +2024,7 @@ async function connect(){
   const showTheme=m=>{ tb.textContent=LABEL[m]||LABEL.auto; };
   showTheme(window.bcfTheme.mode());
   tb.addEventListener("click",()=>{ const order=["auto","light","dark"], next=order[(order.indexOf(window.bcfTheme.mode())+1)%3]; fade(); showTheme(window.bcfTheme.set(next)); });
+  document.addEventListener("click",e=>{ const g=$("#gear"); if(g.open&&!g.contains(e.target)) g.open=false; });
   const hud=$("header.hud");
   const onScroll=()=>{ hud.classList.toggle("scrolled",window.scrollY>30); const max=document.documentElement.scrollHeight-window.innerHeight; hud.style.setProperty("--sp",max>0?(window.scrollY/max).toFixed(4):"0"); };
   window.addEventListener("scroll",onScroll,{passive:true}); onScroll();
