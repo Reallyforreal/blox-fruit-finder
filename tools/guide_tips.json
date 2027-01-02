@@ -1,5 +1,9 @@
 {
 "notes": {
+"Requires the Point-Blank upgrade from Skill Tree to work": [["Dragon Z", "Needs the Point-Blank upgrade (Skill Tree)"]],
+"Use Dragon [X] to slam the opponent into the ground and then use Dragon [C] to stun, make sure to hold it for a while before Gravity Blade [X] so Dragon [Z] has time to come off cooldown in case the opponent survives": [["Dragon X", "Slam them into the ground"], ["Dragon C", "Hold it a while, so Dragon Z is ready again"]],
+"Require upgraded version of Light [X] - Bouncing Flash.": [["Light X", "Needs the Bouncing Flash upgrade"]],
+"After Venom Bow X and Z, you need to be quick to land Godhuman Z, also stats in fruit and melee": [["Godhuman Z", "Do this fast after Venom Bow Z"]],
 "Recommended to use Cyborg v3 after Portal Z, but it's optional, but using it makes it harder to get out of the combo": [
 [
 "Portal Z",
@@ -8148,6 +8152,7 @@
 ]
 },
 "steps": {
+"Bouncing Flash": "",
 "from this point on is optional or if your opponent is not dead": "Optional from here on, if they are still alive",
 "while the meteorite falls to paralyze your opponent": "Use this while the meteor falls",
 "hold for a short time, not fully and keep your cursor close to your character": "Hold briefly, keep the cursor close to you",
