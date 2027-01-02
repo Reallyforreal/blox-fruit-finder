@@ -1,6 +1,6 @@
 {
  "about": "Skins only change how a fruit looks. Forms have their own moves, so they are separate items. Source: Blox Fruits Wiki.",
- "updated": "2026-12-27",
+ "updated": "2027-01-02",
  "forms": {
   "Dragon": [
    "Dragon (North)"
@@ -533,17 +533,17 @@
    {
     "i": "Flame",
     "tag": "Reworked",
-    "note": "New look, and awakened Flame now has an M1 attack."
+    "note": "New look, and awakened Flame now has an M1 attack. The Skill Tree also unlocks Everblazing, a stronger form you turn on with V when its meter is full."
    },
    {
     "i": "Dark",
     "tag": "Reworked",
-    "note": "New look and an M1 attack once upgraded. Awakened Z now knocks the target away instead of teleporting you to them, so combos that use Dark Z may need a change."
+    "note": "New look and an M1 attack once upgraded. The Skill Tree also unlocks Singularity, a stronger form you turn on with V when its meter is full. Awakened Z now knocks the target away instead of teleporting you to them, so combos that use Dark Z may need a change."
    },
    {
     "i": "Ice",
     "tag": "Reworked",
-    "note": "New look. No move changes have been reported, so its combos should still work."
+    "note": "New look. The Skill Tree also unlocks Below Zero, a faster, stronger form you turn on with V when its meter is full."
    }
   ]
  }
